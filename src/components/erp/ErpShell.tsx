@@ -342,20 +342,39 @@ export function ErpShell({
                 <ChevronDown className="size-3.5 text-slate-400 hidden sm:block" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52 rounded-xl shadow-card">
+            <DropdownMenuContent align="end" className="w-56 rounded-2xl shadow-card">
               <DropdownMenuLabel className="text-xs font-bold">
-                {currentRole === "admin" ? "Dr. Pharmacist (Admin)" : "S. Khan (Cashier)"}
+                {currentRole === "admin" ? "Dr. Sarah Khan (Administrator)" : "Bilal Ahmed (Cashier · Terminal 1)"}
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => onViewChange("settings")} className="text-xs">
-                Pharmacy Settings
+              <DropdownMenuItem
+                onClick={() => {
+                  const nextRole = currentRole === "admin" ? "cashier" : "admin";
+                  onRoleChange(nextRole);
+                  toast.success(`Switched account to ${nextRole === "admin" ? "Dr. Sarah Khan (Admin)" : "Bilal Ahmed (Cashier)"}.`);
+                }}
+                className="text-xs font-semibold text-brand-blue"
+              >
+                Switch to {currentRole === "admin" ? "Cashier POS Mode" : "Admin Portal"}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onViewChange("audit-logs")} className="text-xs">
-                Audit Trail
-              </DropdownMenuItem>
+              {currentRole === "admin" && (
+                <>
+                  <DropdownMenuItem onClick={() => onViewChange("settings")} className="text-xs">
+                    Pharmacy Settings
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onViewChange("audit-logs")} className="text-xs">
+                    Audit Trail & Compliance
+                  </DropdownMenuItem>
+                </>
+              )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={onGoToPublic} className="text-xs font-bold text-brand-blue">
-                Return to Public Website
+              <DropdownMenuItem onClick={onGoToPublic} className="text-xs font-bold text-slate-700">
+                <Globe className="size-3.5 mr-2" />
+                <span>Return to Public Website</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={onGoToPublic} className="text-xs font-bold text-rose-600">
+                <LogOut className="size-3.5 mr-2" />
+                <span>Log Out</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

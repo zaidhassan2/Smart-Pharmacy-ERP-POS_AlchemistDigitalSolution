@@ -1,11 +1,12 @@
 import { LandingHeader } from "./LandingHeader";
 import { LandingHero } from "./LandingHero";
+import { LandingAboutUs } from "./LandingAboutUs";
 import { LandingProductOverview } from "./LandingProductOverview";
 import { LandingCoreFeatures } from "./LandingCoreFeatures";
 import { LandingAIShowcase } from "./LandingAIShowcase";
 import { LandingPOSShowcase } from "./LandingPOSShowcase";
-import { LandingBenefits } from "./LandingBenefits";
 import { LandingHowItWorks } from "./LandingHowItWorks";
+import { LandingSupport } from "./LandingSupport";
 import { LandingCTA } from "./LandingCTA";
 import { LandingFooter } from "./LandingFooter";
 
@@ -26,27 +27,29 @@ export function LandingPage({ onOpenApp, onOpenLogin }: LandingPageProps) {
 
   return (
     <div className="min-h-screen bg-[#F6FAFD] text-slate-800 antialiased selection:bg-brand-blue selection:text-white">
-      {/* Floating Header */}
+      {/* Floating Header strictly with public links */}
       <LandingHeader
         onNavigateSection={handleScrollToSection}
-        onOpenApp={onOpenApp}
         onOpenLogin={onOpenLogin}
       />
 
       <main>
-        {/* Hero Section */}
+        {/* Hero Section matching Reference Image */}
         <div id="hero">
           <LandingHero
             onOpenApp={onOpenApp}
-            onExploreFeatures={() => handleScrollToSection("features")}
+            onOpenLogin={onOpenLogin}
           />
         </div>
 
-        {/* Product Overview Section */}
-        <LandingProductOverview onOpenApp={onOpenApp} />
+        {/* About Us Section */}
+        <LandingAboutUs />
 
-        {/* Core Features Section */}
+        {/* Services / Core Capabilities Section */}
         <LandingCoreFeatures onOpenApp={onOpenApp} />
+
+        {/* Compact Product Overview */}
+        <LandingProductOverview onOpenApp={onOpenApp} />
 
         {/* AI-Powered Procurement Showcase */}
         <LandingAIShowcase onOpenApp={onOpenApp} />
@@ -57,8 +60,8 @@ export function LandingPage({ onOpenApp, onOpenLogin }: LandingPageProps) {
         {/* How It Works Section */}
         <LandingHowItWorks onOpenApp={onOpenApp} />
 
-        {/* Benefits Section */}
-        <LandingBenefits />
+        {/* Support Section */}
+        <LandingSupport />
 
         {/* Call To Action */}
         <LandingCTA onOpenApp={onOpenApp} />

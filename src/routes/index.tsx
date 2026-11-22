@@ -60,6 +60,7 @@ import { ReportsView } from "@/components/erp/views/ReportsView";
 import { UserManagementView } from "@/components/erp/views/UserManagementView";
 import { SettingsView } from "@/components/erp/views/SettingsView";
 import { AuditLogsView } from "@/components/erp/views/AuditLogsView";
+import { LoginModal } from "@/components/auth/LoginModal";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -444,70 +445,20 @@ function Index() {
         </ErpShell>
       )}
 
-      {/* Simulated Sign In / Role Selection Modal */}
-      <Dialog open={isLoginModalOpen} onOpenChange={setIsLoginModalOpen}>
-        <DialogContent className="max-w-sm rounded-2xl">
-          <DialogHeader>
-            <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-sky-soft text-brand-blue mb-2 shadow-2xs">
-              <Lock className="size-6" />
-            </div>
-            <DialogTitle className="text-center text-lg font-bold text-slate-900">Sign In to MediFlow ERP</DialogTitle>
-            <DialogDescription className="text-center text-xs text-slate-500">
-              Select your simulated staff credential to access the demonstration portal.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-3 pt-3">
-            <button
-              onClick={() => {
-                setUserRole("admin");
-                setIsLoginModalOpen(false);
-                handleOpenErp("dashboard");
-                toast.success("Signed in as Dr. Pharmacist (Administrator).");
-              }}
-              className="flex w-full items-center justify-between rounded-xl border border-brand-blue/30 bg-sky-50/60 p-3.5 text-left transition hover:bg-sky-50"
-            >
-              <div className="flex items-center gap-3">
-                <span className="flex size-9 items-center justify-center rounded-lg bg-brand-blue text-white font-bold">
-                  <Shield className="size-4" />
-                </span>
-                <div>
-                  <p className="text-xs font-bold text-slate-900">Dr. Pharmacist (Admin)</p>
-                  <p className="text-[10px] text-slate-500">Full Access · Procurement & Reports</p>
-                </div>
-              </div>
-              <span className="text-[11px] font-bold text-brand-blue">Login →</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setUserRole("cashier");
-                setIsLoginModalOpen(false);
-                handleOpenErp("pos");
-                toast.info("Signed in as S. Khan (Cashier Counter Mode).");
-              }}
-              className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 text-left transition hover:bg-slate-50"
-            >
-              <div className="flex items-center gap-3">
-                <span className="flex size-9 items-center justify-center rounded-lg bg-emerald-600 text-white font-bold">
-                  <UserCheck className="size-4" />
-                </span>
-                <div>
-                  <p className="text-xs font-bold text-slate-900">S. Khan (Sales Counter)</p>
-                  <p className="text-[10px] text-slate-500">Fast POS Billing & Customer Returns</p>
-                </div>
-              </div>
-              <span className="text-[11px] font-bold text-emerald-700">Login →</span>
-            </button>
-          </div>
-
-          <DialogFooter className="pt-2">
-            <Button variant="ghost" className="w-full text-xs text-slate-500" onClick={() => setIsLoginModalOpen(false)}>
-              Cancel
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Enterprise Dual Staff Login Modal (Admin & Cashier) */}
+      <LoginModal
+        isOpen={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+        onLogin={(role, initialView) => {
+          setUserRole(role);
+          handleOpenErp(initialView);
+          if (role === "admin") {
+            toast.success("Welcome, Dr. Sarah Khan! Signed into Administrator Portal.");
+          } else {
+            toast.success("Terminal #1 Active: Signed in as Bilal Ahmed (Cashier).");
+          }
+        }}
+      />
 
       <Toaster position="bottom-right" />
     </>

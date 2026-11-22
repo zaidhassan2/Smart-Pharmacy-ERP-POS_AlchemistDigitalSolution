@@ -83,7 +83,7 @@ export function LandingCoreFeatures({ onOpenApp }: LandingCoreFeaturesProps) {
   ];
 
   return (
-    <section id="features" className="py-20 bg-white">
+    <section id="services" className="py-20 bg-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
           <span className="rounded-full bg-cyan-bright/15 px-3 py-1 text-xs font-bold text-deep-blue uppercase tracking-wider">

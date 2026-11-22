@@ -232,6 +232,14 @@
   box-shadow: 0 0 24px -4px color-mix(in oklab, var(--cyan-bright) 25%, transparent);
 }
 
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-12px); }
+}
+.animate-float-slow {
+  animation: float-slow 6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
