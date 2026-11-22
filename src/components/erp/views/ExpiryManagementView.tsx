@@ -3,17 +3,25 @@ import { Clock, AlertTriangle, ShieldAlert, Calendar, DollarSign, ArrowRight } f
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import type { Medicine } from "@/types/pharmacy";
+import type { Medicine, Batch } from "@/types/pharmacy";
 
 interface ExpiryManagementViewProps {
   medicines: Medicine[];
 }
 
+export type ExpiryBatchItem = Batch & {
+  medicineName: string;
+  category: string;
+  valuation: number;
+};
+
 export function ExpiryManagementView({ medicines }: ExpiryManagementViewProps) {
-  const [rangeFilter, setRangeFilter] = useState<"All" | "7d" | "30d" | "60d" | "90d" | "Expired">("All");
+  const [rangeFilter, setRangeFilter] = useState<"All" | "7d" | "30d" | "60d" | "90d" | "Expired">(
+    "All",
+  );
 
   const allBatches = useMemo(() => {
-    const list: any[] = [];
+    const list: ExpiryBatchItem[] = [];
     medicines.forEach((m) => {
       m.batches.forEach((b) => {
         list.push({
@@ -34,7 +42,10 @@ export function ExpiryManagementView({ medicines }: ExpiryManagementViewProps) {
   const within60d = allBatches.filter((b) => b.daysToExpiry > 30 && b.daysToExpiry <= 60);
   const within90d = allBatches.filter((b) => b.daysToExpiry > 60 && b.daysToExpiry <= 90);
 
-  const totalValueAtRisk = [...expired, ...within7d, ...within30d].reduce((acc, b) => acc + b.valuation, 0);
+  const totalValueAtRisk = [...expired, ...within7d, ...within30d].reduce(
+    (acc, b) => acc + b.valuation,
+    0,
+  );
 
   const displayed = useMemo(() => {
     switch (rangeFilter) {
@@ -57,9 +68,12 @@ export function ExpiryManagementView({ medicines }: ExpiryManagementViewProps) {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Batch Expiry Management & Timeline</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Batch Expiry Management & Timeline
+          </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Proactive shelf inspection, inventory value-at-risk analysis, and distributor return scheduling.
+            Proactive shelf inspection, inventory value-at-risk analysis, and distributor return
+            scheduling.
           </p>
         </div>
       </div>
@@ -68,13 +82,19 @@ export function ExpiryManagementView({ medicines }: ExpiryManagementViewProps) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-4 shadow-2xs">
           <p className="text-[10px] font-bold text-rose-800 uppercase">Immediate Value at Risk</p>
-          <p className="mt-1 text-2xl font-extrabold text-rose-700">Rs. {totalValueAtRisk.toLocaleString()}</p>
-          <span className="text-[11px] text-rose-600 font-semibold">{expired.length + within7d.length + within30d.length} batches &lt; 30d</span>
+          <p className="mt-1 text-2xl font-extrabold text-rose-700">
+            Rs. {totalValueAtRisk.toLocaleString()}
+          </p>
+          <span className="text-[11px] text-rose-600 font-semibold">
+            {expired.length + within7d.length + within30d.length} batches &lt; 30d
+          </span>
         </div>
         <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 shadow-2xs">
           <p className="text-[10px] font-bold text-amber-800 uppercase">Near Expiry (7-30 Days)</p>
           <p className="mt-1 text-2xl font-extrabold text-amber-700">{within30d.length} Batches</p>
-          <span className="text-[11px] text-amber-800 font-medium">Eligible for distributor return</span>
+          <span className="text-[11px] text-amber-800 font-medium">
+            Eligible for distributor return
+          </span>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
           <p className="text-[10px] font-bold text-slate-500 uppercase">Medium Horizon (60 Days)</p>
@@ -83,7 +103,9 @@ export function ExpiryManagementView({ medicines }: ExpiryManagementViewProps) {
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
           <p className="text-[10px] font-bold text-slate-500 uppercase">Safe Horizon (90+ Days)</p>
-          <p className="mt-1 text-2xl font-extrabold text-emerald-700">{allBatches.filter((b) => b.daysToExpiry > 90).length} Batches</p>
+          <p className="mt-1 text-2xl font-extrabold text-emerald-700">
+            {allBatches.filter((b) => b.daysToExpiry > 90).length} Batches
+          </p>
           <span className="text-[11px] text-emerald-600 font-medium">Healthy shelf life</span>
         </div>
       </div>
@@ -148,7 +170,9 @@ export function ExpiryManagementView({ medicines }: ExpiryManagementViewProps) {
                   <td className="py-3">{b.category}</td>
                   <td className="py-3 text-slate-600 truncate max-w-xs">{b.supplier}</td>
                   <td className="py-3 font-medium text-slate-900">{b.expiryDate}</td>
-                  <td className="py-3 text-right font-extrabold text-slate-900">{b.availableQty} units</td>
+                  <td className="py-3 text-right font-extrabold text-slate-900">
+                    {b.availableQty} units
+                  </td>
                   <td className="py-3 text-right font-medium">Rs. {b.valuation.toFixed(2)}</td>
                   <td className="py-3 text-center">
                     <span
@@ -156,8 +180,8 @@ export function ExpiryManagementView({ medicines }: ExpiryManagementViewProps) {
                         b.daysToExpiry <= 0
                           ? "bg-rose-100 text-rose-800"
                           : b.daysToExpiry <= 15
-                          ? "bg-amber-100 text-amber-800"
-                          : "bg-sky-100 text-brand-blue"
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-sky-100 text-brand-blue"
                       }`}
                     >
                       {b.daysToExpiry <= 0 ? "EXPIRED" : `${b.daysToExpiry} days`}
@@ -168,7 +192,9 @@ export function ExpiryManagementView({ medicines }: ExpiryManagementViewProps) {
                       size="sm"
                       variant="outline"
                       className="h-7 text-xs font-bold text-brand-blue"
-                      onClick={() => toast.success(`Reviewing batch ${b.batchNumber} for credit return.`)}
+                      onClick={() =>
+                        toast.success(`Reviewing batch ${b.batchNumber} for credit return.`)
+                      }
                     >
                       Process Return
                     </Button>

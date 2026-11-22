@@ -5,13 +5,25 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import type { Medicine, MedicineCategory, Supplier } from "@/types/pharmacy";
 
+export interface ManualStockInwardData {
+  medicineName: string;
+  batchNumber: string;
+  quantity: number;
+  purchasePrice: number;
+  mrp: number;
+}
+
 interface ManualStockEntryViewProps {
   medicines: Medicine[];
   suppliers: Supplier[];
-  onStockAdded?: (data: any) => void;
+  onStockAdded?: (data: ManualStockInwardData) => void;
 }
 
-export function ManualStockEntryView({ medicines, suppliers, onStockAdded }: ManualStockEntryViewProps) {
+export function ManualStockEntryView({
+  medicines,
+  suppliers,
+  onStockAdded,
+}: ManualStockEntryViewProps) {
   const [isExisting, setIsExisting] = useState(true);
   const [selectedMedId, setSelectedMedId] = useState(medicines[0]?.id || "");
   const [customName, setCustomName] = useState("");
@@ -59,16 +71,24 @@ export function ManualStockEntryView({ medicines, suppliers, onStockAdded }: Man
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Manual Stock Entry & Goods Receipt</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          Manual Stock Entry & Goods Receipt
+        </h1>
         <p className="mt-1 text-xs text-slate-500">
-          Record batch inward stock received from pharmaceutical suppliers with invoice reconciliation.
+          Record batch inward stock received from pharmaceutical suppliers with invoice
+          reconciliation.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card space-y-6"
+      >
         {/* Medicine Selector or New Mode */}
         <div>
-          <label className="text-xs font-bold text-slate-800 uppercase tracking-wider block mb-2">Item Classification</label>
+          <label className="text-xs font-bold text-slate-800 uppercase tracking-wider block mb-2">
+            Item Classification
+          </label>
           <div className="flex gap-4">
             <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
               <input
@@ -112,7 +132,9 @@ export function ManualStockEntryView({ medicines, suppliers, onStockAdded }: Man
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Medicine Brand Name</label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Medicine Brand Name
+              </label>
               <Input
                 required
                 placeholder="e.g. Ciprofloxacin"
@@ -122,7 +144,9 @@ export function ManualStockEntryView({ medicines, suppliers, onStockAdded }: Man
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Generic Active Formula</label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Generic Active Formula
+              </label>
               <Input
                 placeholder="e.g. Ciprofloxacin 500mg"
                 value={genericFormula}
@@ -163,10 +187,14 @@ export function ManualStockEntryView({ medicines, suppliers, onStockAdded }: Man
 
         {/* Batch Details Section */}
         <div className="border-t border-slate-100 pt-5">
-          <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3">Batch & Expiry Credentials</h3>
+          <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3">
+            Batch & Expiry Credentials
+          </h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Batch / Lot Number</label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Batch / Lot Number
+              </label>
               <Input
                 required
                 value={batchNumber}
@@ -175,7 +203,9 @@ export function ManualStockEntryView({ medicines, suppliers, onStockAdded }: Man
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Manufacturing Date</label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Manufacturing Date
+              </label>
               <Input
                 type="date"
                 required
@@ -199,10 +229,14 @@ export function ManualStockEntryView({ medicines, suppliers, onStockAdded }: Man
 
         {/* Quantity & Unit Pricing Section */}
         <div className="border-t border-slate-100 pt-5">
-          <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3">Quantity & Price Details (PKR)</h3>
+          <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3">
+            Quantity & Price Details (PKR)
+          </h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Received Quantity</label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Received Quantity
+              </label>
               <Input
                 type="number"
                 min="1"
@@ -221,7 +255,9 @@ export function ManualStockEntryView({ medicines, suppliers, onStockAdded }: Man
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Trade Purchase Price</label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Trade Purchase Price
+              </label>
               <Input
                 type="number"
                 step="0.01"
@@ -232,7 +268,9 @@ export function ManualStockEntryView({ medicines, suppliers, onStockAdded }: Man
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Retail Selling Price (MRP)</label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Retail Selling Price (MRP)
+              </label>
               <Input
                 type="number"
                 step="0.01"
@@ -247,10 +285,14 @@ export function ManualStockEntryView({ medicines, suppliers, onStockAdded }: Man
 
         {/* Supplier & Documentation */}
         <div className="border-t border-slate-100 pt-5">
-          <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3">Distributor Inward Association</h3>
+          <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3">
+            Distributor Inward Association
+          </h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Supplying Distributor</label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Supplying Distributor
+              </label>
               <select
                 value={supplierId}
                 onChange={(e) => setSupplierId(e.target.value)}
@@ -264,7 +306,9 @@ export function ManualStockEntryView({ medicines, suppliers, onStockAdded }: Man
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Supplier Invoice Number</label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Supplier Invoice Number
+              </label>
               <Input
                 placeholder="e.g. INV-9041"
                 value={invoiceRef}
@@ -274,7 +318,9 @@ export function ManualStockEntryView({ medicines, suppliers, onStockAdded }: Man
             </div>
           </div>
           <div className="mt-3">
-            <label className="block text-xs font-semibold text-slate-700">Receiving Remarks / Notes</label>
+            <label className="block text-xs font-semibold text-slate-700">
+              Receiving Remarks / Notes
+            </label>
             <Input
               placeholder="e.g. Cold chain intact, sealed packaging verified."
               value={notes}
@@ -287,13 +333,28 @@ export function ManualStockEntryView({ medicines, suppliers, onStockAdded }: Man
         {/* Footer Summary & Buttons */}
         <div className="flex flex-wrap items-center justify-between border-t border-slate-200/90 pt-5">
           <div className="text-xs text-slate-600">
-            Total Valuation: <strong className="font-bold text-slate-900">Rs. {(quantity * purchasePrice).toLocaleString()}</strong> · Potential Gross: <strong className="font-bold text-emerald-700">Rs. {(quantity * mrp).toLocaleString()}</strong>
+            Total Valuation:{" "}
+            <strong className="font-bold text-slate-900">
+              Rs. {(quantity * purchasePrice).toLocaleString()}
+            </strong>{" "}
+            · Potential Gross:{" "}
+            <strong className="font-bold text-emerald-700">
+              Rs. {(quantity * mrp).toLocaleString()}
+            </strong>
           </div>
           <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" onClick={handleSaveDraft} className="rounded-xl text-xs font-bold">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleSaveDraft}
+              className="rounded-xl text-xs font-bold"
+            >
               <Save className="size-3.5 mr-1" /> Save Draft
             </Button>
-            <Button type="submit" className="rounded-xl bg-brand-blue hover:bg-deep-blue text-white text-xs font-bold">
+            <Button
+              type="submit"
+              className="rounded-xl bg-brand-blue hover:bg-deep-blue text-white text-xs font-bold"
+            >
               <PackagePlus className="size-4 mr-1.5" /> Confirm Stock Inward
             </Button>
           </div>

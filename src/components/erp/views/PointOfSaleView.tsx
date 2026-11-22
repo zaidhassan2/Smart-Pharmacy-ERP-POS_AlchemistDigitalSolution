@@ -19,7 +19,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import type { Medicine, CartItem, Customer, SaleTransaction, Batch } from "@/types/pharmacy";
 
@@ -30,7 +37,12 @@ interface PointOfSaleViewProps {
   cashierName: string;
 }
 
-export function PointOfSaleView({ medicines, customers, onCompleteSale, cashierName }: PointOfSaleViewProps) {
+export function PointOfSaleView({
+  medicines,
+  customers,
+  onCompleteSale,
+  cashierName,
+}: PointOfSaleViewProps) {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -73,16 +85,23 @@ export function PointOfSaleView({ medicines, customers, onCompleteSale, cashierN
       return;
     }
 
-    const existingIndex = cart.findIndex((item) => item.medicineId === med.id && item.selectedBatch.batchNumber === med.activeBatch!.batchNumber);
+    const existingIndex = cart.findIndex(
+      (item) =>
+        item.medicineId === med.id &&
+        item.selectedBatch.batchNumber === med.activeBatch!.batchNumber,
+    );
     if (existingIndex >= 0) {
       const current = cart[existingIndex];
       if (current.quantity + 1 > current.selectedBatch.availableQty) {
-        toast.warning(`Cannot exceed available batch quantity of ${current.selectedBatch.availableQty}`);
+        toast.warning(
+          `Cannot exceed available batch quantity of ${current.selectedBatch.availableQty}`,
+        );
         return;
       }
       const updated = [...cart];
       updated[existingIndex].quantity += 1;
-      updated[existingIndex].total = updated[existingIndex].quantity * updated[existingIndex].unitPrice;
+      updated[existingIndex].total =
+        updated[existingIndex].quantity * updated[existingIndex].unitPrice;
       setCart(updated);
     } else {
       const newItem: CartItem = {
@@ -172,23 +191,28 @@ export function PointOfSaleView({ medicines, customers, onCompleteSale, cashierN
 
   return (
     <div className="space-y-4">
-      {/* Header Alert */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 p-3.5 shadow-2xs">
+      {/* Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-2xs">
         <div className="flex items-center gap-2.5">
           <span className="flex size-7 items-center justify-center rounded-lg bg-emerald-600 text-white font-bold text-xs">
             POS
           </span>
-          <div>
-            <p className="text-xs font-bold text-emerald-950">FEFO-Compliant Retail Counter Billing</p>
-            <p className="text-[11px] text-emerald-700">Oldest non-expired batch is automatically locked for dispensing.</p>
-          </div>
+          <h1 className="text-base font-bold text-slate-900">
+            Point of Sale Terminal
+          </h1>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="outline" className="border-emerald-300 bg-white text-emerald-800 text-[10px] font-bold">
+          <Badge
+            variant="outline"
+            className="border-slate-200 bg-slate-50 text-slate-700 text-[10px] font-semibold"
+          >
             Cashier: {cashierName}
           </Badge>
-          <Badge variant="outline" className="border-emerald-300 bg-white text-emerald-800 text-[10px] font-bold">
-            Branch: Central Pharmacy
+          <Badge
+            variant="outline"
+            className="border-slate-200 bg-slate-50 text-slate-700 text-[10px] font-semibold"
+          >
+            Central Pharmacy · Lahore
           </Badge>
         </div>
       </div>
@@ -245,7 +269,9 @@ export function PointOfSaleView({ medicines, customers, onCompleteSale, cashierN
                           {med.category}
                         </span>
                       </div>
-                      <p className="mt-0.5 truncate text-[11px] text-slate-500">{med.genericFormula}</p>
+                      <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                        {med.genericFormula}
+                      </p>
 
                       {hasValid ? (
                         <div className="mt-1.5 flex items-center gap-3 text-[10px]">
@@ -253,16 +279,22 @@ export function PointOfSaleView({ medicines, customers, onCompleteSale, cashierN
                             FEFO Lot: {med.activeBatch!.batchNumber}
                           </span>
                           <span className="text-slate-500">Exp: {med.activeBatch!.expiryDate}</span>
-                          <span className="font-bold text-emerald-700">{med.activeBatch!.availableQty} in lot</span>
+                          <span className="font-bold text-emerald-700">
+                            {med.activeBatch!.availableQty} in lot
+                          </span>
                         </div>
                       ) : (
-                        <span className="mt-1 block text-[10px] font-bold text-rose-600">Out of Stock / Expired Lot</span>
+                        <span className="mt-1 block text-[10px] font-bold text-rose-600">
+                          Out of Stock / Expired Lot
+                        </span>
                       )}
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
                       <div className="text-right">
-                        <span className="block text-xs font-extrabold text-slate-900">Rs. {med.mrp.toFixed(2)}</span>
+                        <span className="block text-xs font-extrabold text-slate-900">
+                          Rs. {med.mrp.toFixed(2)}
+                        </span>
                         <span className="block text-[10px] text-slate-400">MRP</span>
                       </div>
                       <Button
@@ -315,7 +347,10 @@ export function PointOfSaleView({ medicines, customers, onCompleteSale, cashierN
                 <span>Selected Items ({cart.length})</span>
               </span>
               {cart.length > 0 && (
-                <button onClick={() => setCart([])} className="text-[10px] font-semibold text-rose-600 hover:underline">
+                <button
+                  onClick={() => setCart([])}
+                  className="text-[10px] font-semibold text-rose-600 hover:underline"
+                >
                   Clear All
                 </button>
               )}
@@ -324,11 +359,18 @@ export function PointOfSaleView({ medicines, customers, onCompleteSale, cashierN
             <div className="mt-2 space-y-2 max-h-[300px] overflow-y-auto pr-1">
               {cart.length > 0 ? (
                 cart.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between rounded-xl bg-slate-50 p-2.5 text-xs">
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between rounded-xl bg-slate-50 p-2.5 text-xs"
+                  >
                     <div className="min-w-0 flex-1">
                       <p className="font-bold text-slate-900 truncate">{item.medicineName}</p>
                       <p className="text-[10px] text-slate-500">
-                        Batch: <span className="font-mono font-bold text-brand-blue">{item.selectedBatch.batchNumber}</span> · Rs. {item.unitPrice.toFixed(2)}
+                        Batch:{" "}
+                        <span className="font-mono font-bold text-brand-blue">
+                          {item.selectedBatch.batchNumber}
+                        </span>{" "}
+                        · Rs. {item.unitPrice.toFixed(2)}
                       </p>
                     </div>
 
@@ -351,7 +393,10 @@ export function PointOfSaleView({ medicines, customers, onCompleteSale, cashierN
                       <span className="w-16 text-right font-extrabold text-slate-900">
                         Rs. {item.total.toFixed(2)}
                       </span>
-                      <button onClick={() => removeFromCart(idx)} className="text-slate-400 hover:text-rose-600">
+                      <button
+                        onClick={() => removeFromCart(idx)}
+                        className="text-slate-400 hover:text-rose-600"
+                      >
                         <Trash2 className="size-3.5" />
                       </button>
                     </div>
@@ -384,7 +429,9 @@ export function PointOfSaleView({ medicines, customers, onCompleteSale, cashierN
                     <option value={5}>5%</option>
                     <option value={10}>10%</option>
                   </select>
-                  <span className="text-emerald-700 font-bold">-Rs. {discountAmount.toFixed(2)}</span>
+                  <span className="text-emerald-700 font-bold">
+                    -Rs. {discountAmount.toFixed(2)}
+                  </span>
                 </div>
               </div>
               <div className="flex justify-between text-slate-600">
@@ -456,9 +503,15 @@ export function PointOfSaleView({ medicines, customers, onCompleteSale, cashierN
           {lastSale && (
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 font-mono text-[11px] space-y-2 text-slate-800">
               <div className="text-center border-b pb-2">
-                <p className="font-bold text-sm text-slate-900">MEDIFLOW CENTRAL CLINICAL PHARMACY</p>
-                <p className="text-[10px] text-slate-500">Suite 12-14, Medical Arcade, Main Boulevard, Gulberg III, Lahore</p>
-                <p className="text-[10px] text-slate-500">DRAP Lic: DRAP-PB-LHR-2024-8841 · NTN: 4820194-7</p>
+                <p className="font-bold text-sm text-slate-900">
+                  MEDIFLOW CENTRAL CLINICAL PHARMACY
+                </p>
+                <p className="text-[10px] text-slate-500">
+                  Suite 12-14, Medical Arcade, Main Boulevard, Gulberg III, Lahore
+                </p>
+                <p className="text-[10px] text-slate-500">
+                  DRAP Lic: DRAP-PB-LHR-2024-8841 · NTN: 4820194-7
+                </p>
               </div>
 
               <div className="flex justify-between text-[10px] border-b pb-1">
@@ -475,7 +528,9 @@ export function PointOfSaleView({ medicines, customers, onCompleteSale, cashierN
                   <div key={idx} className="flex justify-between">
                     <div>
                       <p className="font-bold">{it.medicineName}</p>
-                      <p className="text-[9px] text-slate-500">Batch: {it.batchNumber} × {it.quantity}</p>
+                      <p className="text-[9px] text-slate-500">
+                        Batch: {it.batchNumber} × {it.quantity}
+                      </p>
                     </div>
                     <span>Rs. {it.subtotal.toFixed(2)}</span>
                   </div>
@@ -504,13 +559,18 @@ export function PointOfSaleView({ medicines, customers, onCompleteSale, cashierN
               </div>
 
               <div className="text-center pt-2 text-[9px] text-slate-500 border-t">
-                Medicines once sold cannot be returned without original cash memo within 3 days. Keep all medicines out of reach of children.
+                Medicines once sold cannot be returned without original cash memo within 3 days.
+                Keep all medicines out of reach of children.
               </div>
             </div>
           )}
 
           <DialogFooter className="gap-2">
-            <Button variant="outline" className="rounded-xl text-xs font-bold" onClick={() => setIsReceiptOpen(false)}>
+            <Button
+              variant="outline"
+              className="rounded-xl text-xs font-bold"
+              onClick={() => setIsReceiptOpen(false)}
+            >
               Close
             </Button>
             <Button

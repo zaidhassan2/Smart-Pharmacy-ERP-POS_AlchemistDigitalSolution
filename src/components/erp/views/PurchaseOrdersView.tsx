@@ -1,9 +1,26 @@
 import { useState } from "react";
-import { Plus, ClipboardList, Truck, CheckCircle2, Clock, AlertTriangle, ArrowRight, Eye, Calendar } from "lucide-react";
+import {
+  Plus,
+  ClipboardList,
+  Truck,
+  CheckCircle2,
+  Clock,
+  AlertTriangle,
+  ArrowRight,
+  Eye,
+  Calendar,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import type { PurchaseOrder, Supplier, PurchaseOrderStatus } from "@/types/pharmacy";
 
@@ -14,7 +31,12 @@ interface PurchaseOrdersViewProps {
   userRole: "admin" | "cashier";
 }
 
-export function PurchaseOrdersView({ purchaseOrders, suppliers, onAddPo, userRole }: PurchaseOrdersViewProps) {
+export function PurchaseOrdersView({
+  purchaseOrders,
+  suppliers,
+  onAddPo,
+  userRole,
+}: PurchaseOrdersViewProps) {
   const [selectedPo, setSelectedPo] = useState<PurchaseOrder | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [supplierId, setSupplierId] = useState(suppliers[0]?.id || "");
@@ -63,13 +85,41 @@ export function PurchaseOrdersView({ purchaseOrders, suppliers, onAddPo, userRol
   const statusBadge = (status: PurchaseOrderStatus) => {
     switch (status) {
       case "Ordered":
-        return <Badge variant="outline" className="border-brand-blue/30 bg-sky-soft text-deep-blue font-bold">Ordered</Badge>;
+        return (
+          <Badge
+            variant="outline"
+            className="border-brand-blue/30 bg-sky-soft text-deep-blue font-bold"
+          >
+            Ordered
+          </Badge>
+        );
       case "Partially Received":
-        return <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800 font-bold">Partially Received</Badge>;
+        return (
+          <Badge
+            variant="outline"
+            className="border-amber-300 bg-amber-50 text-amber-800 font-bold"
+          >
+            Partially Received
+          </Badge>
+        );
       case "Completed":
-        return <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-800 font-bold">Completed</Badge>;
+        return (
+          <Badge
+            variant="outline"
+            className="border-emerald-300 bg-emerald-50 text-emerald-800 font-bold"
+          >
+            Completed
+          </Badge>
+        );
       case "Draft":
-        return <Badge variant="outline" className="border-slate-300 bg-slate-100 text-slate-700 font-bold">Draft</Badge>;
+        return (
+          <Badge
+            variant="outline"
+            className="border-slate-300 bg-slate-100 text-slate-700 font-bold"
+          >
+            Draft
+          </Badge>
+        );
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -79,13 +129,18 @@ export function PurchaseOrdersView({ purchaseOrders, suppliers, onAddPo, userRol
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Purchase Orders & Procurement</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Purchase Orders & Procurement
+          </h1>
           <p className="mt-1 text-xs text-slate-500">
             Create supplier orders, monitor pending quantities, and inspect goods receipt status.
           </p>
         </div>
         {userRole === "admin" && (
-          <Button onClick={() => setIsAddOpen(true)} className="gap-2 rounded-xl bg-brand-blue text-xs font-bold text-white hover:bg-deep-blue shadow-sm">
+          <Button
+            onClick={() => setIsAddOpen(true)}
+            className="gap-2 rounded-xl bg-brand-blue text-xs font-bold text-white hover:bg-deep-blue shadow-sm"
+          >
             <Plus className="size-4" />
             <span>Create Purchase Order</span>
           </Button>
@@ -97,7 +152,10 @@ export function PurchaseOrdersView({ purchaseOrders, suppliers, onAddPo, userRol
         <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
           <p className="text-xs font-bold text-slate-500 uppercase">Active Orders</p>
           <p className="mt-1 text-2xl font-extrabold text-slate-900">{purchaseOrders.length} POs</p>
-          <span className="text-[11px] font-semibold text-brand-blue">Total Value: Rs. {purchaseOrders.reduce((acc, p) => acc + p.totalAmount, 0).toLocaleString()}</span>
+          <span className="text-[11px] font-semibold text-brand-blue">
+            Total Value: Rs.{" "}
+            {purchaseOrders.reduce((acc, p) => acc + p.totalAmount, 0).toLocaleString()}
+          </span>
         </div>
         <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
           <p className="text-xs font-bold text-slate-500 uppercase">Pending Deliveries</p>
@@ -134,8 +192,12 @@ export function PurchaseOrdersView({ purchaseOrders, suppliers, onAddPo, userRol
                   <td className="py-3 font-semibold text-slate-900">{po.supplierName}</td>
                   <td className="py-3 text-slate-500">{po.orderDate}</td>
                   <td className="py-3 text-slate-900 font-medium">{po.expectedDelivery}</td>
-                  <td className="py-3 text-center font-bold text-slate-700">{po.items.length} SKUs</td>
-                  <td className="py-3 text-right font-extrabold text-slate-900">Rs. {po.totalAmount.toLocaleString()}</td>
+                  <td className="py-3 text-center font-bold text-slate-700">
+                    {po.items.length} SKUs
+                  </td>
+                  <td className="py-3 text-right font-extrabold text-slate-900">
+                    Rs. {po.totalAmount.toLocaleString()}
+                  </td>
                   <td className="py-3 text-center">{statusBadge(po.status)}</td>
                   <td className="py-3 pr-5 text-right">
                     <Button
@@ -163,7 +225,8 @@ export function PurchaseOrdersView({ purchaseOrders, suppliers, onAddPo, userRol
               {selectedPo && statusBadge(selectedPo.status)}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Supplier: {selectedPo?.supplierName} · Ordered on {selectedPo?.orderDate} · Expected: {selectedPo?.expectedDelivery}
+              Supplier: {selectedPo?.supplierName} · Ordered on {selectedPo?.orderDate} · Expected:{" "}
+              {selectedPo?.expectedDelivery}
             </DialogDescription>
           </DialogHeader>
 
@@ -185,9 +248,13 @@ export function PurchaseOrdersView({ purchaseOrders, suppliers, onAddPo, userRol
                       <tr key={idx}>
                         <td className="p-2 font-bold text-slate-900">{it.medicineName}</td>
                         <td className="p-2 text-center">{it.orderedQty}</td>
-                        <td className="p-2 text-center font-bold text-emerald-700">{it.receivedQty}</td>
+                        <td className="p-2 text-center font-bold text-emerald-700">
+                          {it.receivedQty}
+                        </td>
                         <td className="p-2 text-right">Rs. {it.unitPrice.toFixed(2)}</td>
-                        <td className="p-2 text-right font-bold text-slate-900">Rs. {it.totalPrice.toLocaleString()}</td>
+                        <td className="p-2 text-right font-bold text-slate-900">
+                          Rs. {it.totalPrice.toLocaleString()}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -215,8 +282,12 @@ export function PurchaseOrdersView({ purchaseOrders, suppliers, onAddPo, userRol
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">Generate New Purchase Order</DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">Initiate a formal replenishment order to a registered distributor.</DialogDescription>
+            <DialogTitle className="text-base font-bold text-slate-900">
+              Generate New Purchase Order
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Initiate a formal replenishment order to a registered distributor.
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreatePo} className="space-y-3 pt-2 text-xs">
             <div>
@@ -253,10 +324,18 @@ export function PurchaseOrdersView({ purchaseOrders, suppliers, onAddPo, userRol
               />
             </div>
             <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" className="rounded-xl" onClick={() => setIsAddOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-xl"
+                onClick={() => setIsAddOpen(false)}
+              >
                 Cancel
               </Button>
-              <Button type="submit" className="rounded-xl bg-brand-blue text-white hover:bg-deep-blue font-bold">
+              <Button
+                type="submit"
+                className="rounded-xl bg-brand-blue text-white hover:bg-deep-blue font-bold"
+              >
                 Issue Purchase Order
               </Button>
             </DialogFooter>

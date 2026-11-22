@@ -20,17 +20,23 @@ export function LandingAboutUs() {
                 </div>
 
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-2">
-                  Built specifically to address the stringent regulatory demands of community drugstores, hospital dispensaries, and retail pharmacy chains across Pakistan and emerging healthcare markets.
+                  Built specifically to address the stringent regulatory demands of community
+                  drugstores, hospital dispensaries, and retail pharmacy chains across Pakistan and
+                  emerging healthcare markets.
                 </p>
 
                 <div className="pt-4 border-t border-sky-200/60 grid grid-cols-2 gap-4">
                   <div className="rounded-xl bg-white/80 p-3 shadow-2xs">
                     <p className="text-xl font-bold text-brand-blue font-serif">100%</p>
-                    <p className="text-[11px] font-medium text-slate-600">DRAP Regulatory Alignment</p>
+                    <p className="text-[11px] font-medium text-slate-600">
+                      DRAP Regulatory Alignment
+                    </p>
                   </div>
                   <div className="rounded-xl bg-white/80 p-3 shadow-2xs">
                     <p className="text-xl font-bold text-emerald-600 font-serif">FEFO</p>
-                    <p className="text-[11px] font-medium text-slate-600">Zero Expired Dispensing</p>
+                    <p className="text-[11px] font-medium text-slate-600">
+                      Zero Expired Dispensing
+                    </p>
                   </div>
                 </div>
               </div>
@@ -49,7 +55,10 @@ export function LandingAboutUs() {
             </div>
 
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              MediFlow bridges the critical gap between traditional point-of-sale cash registers and enterprise hospital ERPs. We provide pharmacists with intelligent tools to automate batch expiry rotation, verify distributor deliveries via OCR, and serve patients accurately and quickly.
+              MediFlow bridges the critical gap between traditional point-of-sale cash registers and
+              enterprise hospital ERPs. We provide pharmacists with intelligent tools to automate
+              batch expiry rotation, verify distributor deliveries via OCR, and serve patients
+              accurately and quickly.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
@@ -57,7 +66,9 @@ export function LandingAboutUs() {
                 <CheckCircle2 className="size-5 text-emerald-500 shrink-0 mt-0.5" />
                 <div>
                   <h4 className="text-xs font-bold text-slate-900">Strict FEFO Batch Rotation</h4>
-                  <p className="text-[11px] text-slate-500">First-Expiry-First-Out dispensing is enforced automatically at counter checkout.</p>
+                  <p className="text-[11px] text-slate-500">
+                    First-Expiry-First-Out dispensing is enforced automatically at counter checkout.
+                  </p>
                 </div>
               </div>
 
@@ -65,7 +76,10 @@ export function LandingAboutUs() {
                 <CheckCircle2 className="size-5 text-emerald-500 shrink-0 mt-0.5" />
                 <div>
                   <h4 className="text-xs font-bold text-slate-900">Separate Staff Clearances</h4>
-                  <p className="text-[11px] text-slate-500">Dedicated portals for Administrator / Chief Pharmacist and Cashier POS Operators.</p>
+                  <p className="text-[11px] text-slate-500">
+                    Dedicated portals for Administrator / Chief Pharmacist and Cashier POS
+                    Operators.
+                  </p>
                 </div>
               </div>
 
@@ -73,7 +87,10 @@ export function LandingAboutUs() {
                 <CheckCircle2 className="size-5 text-emerald-500 shrink-0 mt-0.5" />
                 <div>
                   <h4 className="text-xs font-bold text-slate-900">Distributor Reconciliation</h4>
-                  <p className="text-[11px] text-slate-500">Automated purchase order cross-referencing against incoming supplier delivery notes.</p>
+                  <p className="text-[11px] text-slate-500">
+                    Automated purchase order cross-referencing against incoming supplier delivery
+                    notes.
+                  </p>
                 </div>
               </div>
 
@@ -81,7 +98,10 @@ export function LandingAboutUs() {
                 <CheckCircle2 className="size-5 text-emerald-500 shrink-0 mt-0.5" />
                 <div>
                   <h4 className="text-xs font-bold text-slate-900">Thermal & Standard Invoicing</h4>
-                  <p className="text-[11px] text-slate-500">Instant generation of 80mm thermal counter slips and formal A4 hospital receipts.</p>
+                  <p className="text-[11px] text-slate-500">
+                    Instant generation of 80mm thermal counter slips and formal A4 hospital
+                    receipts.
+                  </p>
                 </div>
               </div>
             </div>

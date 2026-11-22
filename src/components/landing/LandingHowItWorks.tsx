@@ -65,7 +65,9 @@ export function LandingHowItWorks({ onOpenApp }: LandingHowItWorksProps) {
                     <span className="flex size-11 items-center justify-center rounded-xl bg-sky-soft text-brand-blue font-bold text-sm">
                       <Icon className="size-5" />
                     </span>
-                    <span className="text-2xl font-black text-slate-200 tracking-tight">{s.step}</span>
+                    <span className="text-2xl font-black text-slate-200 tracking-tight">
+                      {s.step}
+                    </span>
                   </div>
                   <h3 className="mt-4 text-base font-bold text-slate-900">{s.title}</h3>
                   <p className="mt-2 text-xs leading-relaxed text-slate-600">{s.desc}</p>
@@ -78,7 +80,7 @@ export function LandingHowItWorks({ onOpenApp }: LandingHowItWorksProps) {
                     onClick={() => onOpenApp(s.route)}
                     className="w-full justify-between p-0 text-xs font-bold text-brand-blue hover:text-deep-blue hover:bg-transparent"
                   >
-                    <span>View in Demo</span>
+                    <span>Open Module</span>
                     <ArrowRight className="size-3.5" />
                   </Button>
                 </div>

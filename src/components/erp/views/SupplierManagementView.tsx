@@ -3,7 +3,14 @@ import { Plus, Truck, Phone, Mail, MapPin, Building, CreditCard, Eye, Edit } fro
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import type { Supplier } from "@/types/pharmacy";
 
@@ -13,7 +20,11 @@ interface SupplierManagementViewProps {
   userRole: "admin" | "cashier";
 }
 
-export function SupplierManagementView({ suppliers, onAddSupplier, userRole }: SupplierManagementViewProps) {
+export function SupplierManagementView({
+  suppliers,
+  onAddSupplier,
+  userRole,
+}: SupplierManagementViewProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [selectedSup, setSelectedSup] = useState<Supplier | null>(null);
@@ -29,7 +40,7 @@ export function SupplierManagementView({ suppliers, onAddSupplier, userRole }: S
     (s) =>
       s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       s.contactPerson.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.city.toLowerCase().includes(searchTerm.toLowerCase())
+      s.city.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const handleCreateSupplier = (e: React.FormEvent) => {
@@ -56,13 +67,18 @@ export function SupplierManagementView({ suppliers, onAddSupplier, userRole }: S
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Distributor & Supplier Management</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Distributor & Supplier Management
+          </h1>
           <p className="mt-1 text-xs text-slate-500">
             Authorized pharmaceutical distributors, contact points, order history, and payables.
           </p>
         </div>
         {userRole === "admin" && (
-          <Button onClick={() => setIsAddOpen(true)} className="gap-2 rounded-xl bg-brand-blue text-xs font-bold text-white hover:bg-deep-blue shadow-sm">
+          <Button
+            onClick={() => setIsAddOpen(true)}
+            className="gap-2 rounded-xl bg-brand-blue text-xs font-bold text-white hover:bg-deep-blue shadow-sm"
+          >
             <Plus className="size-4" />
             <span>Add Supplier</span>
           </Button>
@@ -87,7 +103,10 @@ export function SupplierManagementView({ suppliers, onAddSupplier, userRole }: S
                     <p className="text-xs font-semibold text-slate-500">{sup.contactPerson}</p>
                   </div>
                 </div>
-                <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700 font-bold">
+                <Badge
+                  variant="outline"
+                  className="border-emerald-200 bg-emerald-50 text-emerald-700 font-bold"
+                >
                   {sup.status}
                 </Badge>
               </div>
@@ -103,7 +122,9 @@ export function SupplierManagementView({ suppliers, onAddSupplier, userRole }: S
                 </p>
                 <p className="flex items-center gap-2">
                   <MapPin className="size-3.5 text-brand-blue" />
-                  <span className="truncate">{sup.address}, {sup.city}</span>
+                  <span className="truncate">
+                    {sup.address}, {sup.city}
+                  </span>
                 </p>
               </div>
             </div>
@@ -114,8 +135,12 @@ export function SupplierManagementView({ suppliers, onAddSupplier, userRole }: S
                 <p className="font-bold text-slate-900">{sup.totalOrders} POs placed</p>
               </div>
               <div className="text-right">
-                <span className="text-[10px] text-slate-400 font-bold uppercase">Payable Balance</span>
-                <p className={`font-bold ${sup.outstandingBalance > 0 ? "text-amber-700" : "text-emerald-700"}`}>
+                <span className="text-[10px] text-slate-400 font-bold uppercase">
+                  Payable Balance
+                </span>
+                <p
+                  className={`font-bold ${sup.outstandingBalance > 0 ? "text-amber-700" : "text-emerald-700"}`}
+                >
                   Rs. {sup.outstandingBalance.toLocaleString()}
                 </p>
               </div>
@@ -128,12 +153,18 @@ export function SupplierManagementView({ suppliers, onAddSupplier, userRole }: S
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">Register Distributor</DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">Add an authorized pharmaceutical supplier to your system.</DialogDescription>
+            <DialogTitle className="text-base font-bold text-slate-900">
+              Register Distributor
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Add an authorized pharmaceutical supplier to your system.
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateSupplier} className="space-y-3 pt-2 text-xs">
             <div>
-              <label className="block font-semibold text-slate-700">Company / Distributor Name</label>
+              <label className="block font-semibold text-slate-700">
+                Company / Distributor Name
+              </label>
               <Input
                 required
                 placeholder="e.g. Apex Health Logistics"
@@ -191,10 +222,18 @@ export function SupplierManagementView({ suppliers, onAddSupplier, userRole }: S
               />
             </div>
             <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" className="rounded-xl" onClick={() => setIsAddOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-xl"
+                onClick={() => setIsAddOpen(false)}
+              >
                 Cancel
               </Button>
-              <Button type="submit" className="rounded-xl bg-brand-blue text-white hover:bg-deep-blue">
+              <Button
+                type="submit"
+                className="rounded-xl bg-brand-blue text-white hover:bg-deep-blue"
+              >
                 Save Supplier
               </Button>
             </DialogFooter>

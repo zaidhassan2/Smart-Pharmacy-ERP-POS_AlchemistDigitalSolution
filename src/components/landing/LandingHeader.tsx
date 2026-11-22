@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { BrandLogo } from "@/components/common/BrandLogo";
 
 interface LandingHeaderProps {
   onNavigateSection: (sectionId: string) => void;
@@ -20,12 +20,9 @@ export function LandingHeader({ onNavigateSection, onOpenLogin }: LandingHeaderP
         {/* Brand Logo */}
         <button
           onClick={() => onNavigateSection("hero")}
-          className="flex items-center gap-2.5 text-left group transition-transform active:scale-95"
+          className="text-left group transition-transform active:scale-95"
         >
-          <div className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-tr from-brand-blue to-cyan-bright text-white shadow-xs transition group-hover:shadow-md">
-            <Plus className="size-5 stroke-[2.75]" />
-          </div>
-          <span className="text-xl font-bold tracking-tight text-slate-900">MediFlow</span>
+          <BrandLogo size="md" />
         </button>
 
         {/* Center Frosted Pill Navigation */}

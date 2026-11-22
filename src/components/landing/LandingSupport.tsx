@@ -1,4 +1,12 @@
-import { Headphones, Mail, Phone, Clock, FileCheck, ShieldAlert, MessageSquare } from "lucide-react";
+import {
+  Headphones,
+  Mail,
+  Phone,
+  Clock,
+  FileCheck,
+  ShieldAlert,
+  MessageSquare,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function LandingSupport() {
@@ -13,7 +21,8 @@ export function LandingSupport() {
             Dedicated Healthcare Support & Compliance Desk
           </h2>
           <p className="mt-3 text-sm sm:text-base text-slate-600">
-            Have questions regarding DRAP licensing guidelines, data migration, or terminal setup? Our pharmacy technical team is available 24/7.
+            Have questions regarding DRAP licensing guidelines, data migration, or terminal setup?
+            Our pharmacy technical team is available 24/7.
           </p>
         </div>
 
@@ -24,7 +33,9 @@ export function LandingSupport() {
               <Phone className="size-5" />
             </div>
             <h3 className="mt-4 text-sm font-bold text-slate-900">24/7 Pharmacist Hotline</h3>
-            <p className="mt-1 text-xs text-slate-500">Urgent operational or counter POS assistance</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Urgent operational or counter POS assistance
+            </p>
             <p className="mt-3 text-sm font-semibold text-brand-blue">+92 (042) 3588-4421</p>
             <p className="text-[11px] text-slate-400">Available 24 hours · Toll-Free</p>
           </div>
@@ -35,7 +46,9 @@ export function LandingSupport() {
               <Mail className="size-5" />
             </div>
             <h3 className="mt-4 text-sm font-bold text-slate-900">Technical Desk</h3>
-            <p className="mt-1 text-xs text-slate-500">Hardware pairing, thermal printers, scanner config</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Hardware pairing, thermal printers, scanner config
+            </p>
             <p className="mt-3 text-sm font-semibold text-slate-800">support@mediflow.pk</p>
             <p className="text-[11px] text-slate-400">Average response time: &lt; 15 mins</p>
           </div>
@@ -46,7 +59,9 @@ export function LandingSupport() {
               <FileCheck className="size-5" />
             </div>
             <h3 className="mt-4 text-sm font-bold text-slate-900">DRAP Compliance Advisory</h3>
-            <p className="mt-1 text-xs text-slate-500">Batch documentation & narcotic audit records</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Batch documentation & narcotic audit records
+            </p>
             <p className="mt-3 text-sm font-semibold text-slate-800">compliance@mediflow.pk</p>
             <p className="text-[11px] text-slate-400">DRAP Audit-ready templates</p>
           </div>

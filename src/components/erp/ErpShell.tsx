@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { BrandLogo } from "@/components/common/BrandLogo";
 import {
   Activity,
   AlertTriangle,
@@ -54,7 +55,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import type { Role, Medicine, CategoryInfo, Supplier, PurchaseOrder, Customer, SaleTransaction, CustomerReturn, SupplierReturn, AuditLogItem, PharmacySettings } from "@/types/pharmacy";
+import type {
+  Role,
+  Medicine,
+  CategoryInfo,
+  Supplier,
+  PurchaseOrder,
+  Customer,
+  SaleTransaction,
+  CustomerReturn,
+  SupplierReturn,
+  AuditLogItem,
+  PharmacySettings,
+} from "@/types/pharmacy";
 
 interface ErpShellProps {
   currentRole: Role;
@@ -145,9 +158,7 @@ export function ErpShell({
       },
       {
         label: "Analytics & P&L",
-        items: [
-          { id: "reports-sales", label: "Financial Reports", icon: TrendingUp },
-        ],
+        items: [{ id: "reports-sales", label: "Financial Reports", icon: TrendingUp }],
       },
       {
         label: "Administration",
@@ -181,29 +192,38 @@ export function ErpShell({
       >
         {/* Brand Header */}
         <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-border/80 px-4">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-brand-blue to-cyan-bright text-white shadow-sm">
-              <Plus className="size-5 stroke-[2.75]" />
-            </div>
+          <button
+            onClick={onGoToPublic}
+            className="flex items-center gap-2.5 min-w-0 text-left hover:opacity-95 transition"
+            title="Return to Public Website"
+          >
+            <BrandLogo size="sm" iconOnly={true} />
             <div className={cn("min-w-0 transition-opacity", collapsed && "md:hidden")}>
               <div className="flex items-center gap-1.5">
-                <span className="truncate text-[15px] font-bold tracking-tight text-slate-900">MediFlow</span>
-                <span className="rounded-full bg-brand-blue/10 px-1.5 py-0.2 text-[9px] font-bold text-brand-blue uppercase">
+                <span className="truncate text-[15px] font-bold tracking-tight text-slate-900">
+                  MediFlow
+                </span>
+                <span className="rounded-full bg-brand-blue/10 px-1.5 py-0.5 text-[9px] font-bold text-brand-blue uppercase">
                   {currentRole === "cashier" ? "POS" : "ERP"}
                 </span>
               </div>
-              <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                {currentRole === "cashier" ? "Cashier Mode" : "Pharmacy System"}
+              <p className="text-[10px] font-medium text-slate-500">
+                {currentRole === "cashier" ? "Cashier Terminal" : "Pharmacy System"}
               </p>
             </div>
-          </div>
+          </button>
         </div>
 
         {/* Navigation List */}
         <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
           {navigationGroups.map((group) => (
             <div className="mb-5" key={group.label}>
-              <div className={cn("mb-2 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400", collapsed && "md:hidden")}>
+              <div
+                className={cn(
+                  "mb-2 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400",
+                  collapsed && "md:hidden",
+                )}
+              >
                 {group.label}
               </div>
               <div className="space-y-1">
@@ -223,10 +243,16 @@ export function ErpShell({
                       className={cn(
                         "group h-9 w-full justify-start gap-3 rounded-xl px-3 text-xs font-semibold text-slate-600 transition-all hover:bg-sky-soft hover:text-deep-blue",
                         collapsed && "md:justify-center md:px-0",
-                        active && "border-l-[3px] border-brand-blue bg-sky-soft font-bold text-deep-blue shadow-2xs",
+                        active &&
+                          "border-l-[3px] border-brand-blue bg-sky-soft font-bold text-deep-blue shadow-2xs",
                       )}
                     >
-                      <ItemIcon className={cn("size-4 shrink-0", active ? "text-brand-blue" : "text-slate-400 group-hover:text-deep-blue")} />
+                      <ItemIcon
+                        className={cn(
+                          "size-4 shrink-0",
+                          active ? "text-brand-blue" : "text-slate-400 group-hover:text-deep-blue",
+                        )}
+                      />
                       <span className={cn("truncate", collapsed && "md:hidden")}>{item.label}</span>
                     </Button>
                   );
@@ -237,10 +263,17 @@ export function ErpShell({
         </nav>
 
         {/* Sidebar Footer Role & Switcher */}
-        <div className={cn("shrink-0 border-t border-border/80 p-3.5 space-y-2", collapsed && "md:hidden")}>
+        <div
+          className={cn(
+            "shrink-0 border-t border-border/80 p-3.5 space-y-2",
+            collapsed && "md:hidden",
+          )}
+        >
           <div className="flex items-center justify-between rounded-xl bg-slate-50 p-2 text-xs">
             <div className="flex items-center gap-2">
-              <span className={`size-2 rounded-full ${currentRole === "admin" ? "bg-brand-blue" : "bg-emerald-500"}`} />
+              <span
+                className={`size-2 rounded-full ${currentRole === "admin" ? "bg-brand-blue" : "bg-emerald-500"}`}
+              />
               <span className="font-bold text-slate-800 capitalize">{currentRole} Role</span>
             </div>
             <button
@@ -263,7 +296,12 @@ export function ErpShell({
       </aside>
 
       {/* Main Body */}
-      <div className={cn("min-h-screen transition-[padding] duration-200", collapsed ? "md:pl-[78px]" : "md:pl-[256px]")}>
+      <div
+        className={cn(
+          "min-h-screen transition-[padding] duration-200",
+          collapsed ? "md:pl-[78px]" : "md:pl-[256px]",
+        )}
+      >
         {/* Top Header */}
         <header className="sticky top-0 z-20 flex h-[72px] items-center gap-3 border-b border-border/80 bg-card/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <Button
@@ -280,16 +318,25 @@ export function ErpShell({
             className="hidden shrink-0 text-slate-400 hover:text-slate-900 md:inline-flex"
             onClick={() => setCollapsed(!collapsed)}
           >
-            {collapsed ? <PanelLeftOpen className="size-[18px]" /> : <PanelLeftClose className="size-[18px]" />}
+            {collapsed ? (
+              <PanelLeftOpen className="size-[18px]" />
+            ) : (
+              <PanelLeftClose className="size-[18px]" />
+            )}
           </Button>
 
           {/* Breadcrumb Path */}
           <div className="hidden min-w-0 items-center gap-2 text-xs sm:flex">
-            <button onClick={onGoToPublic} className="text-slate-400 hover:text-brand-blue font-medium">
-              MediFlow Public
+            <button
+              onClick={onGoToPublic}
+              className="text-slate-500 hover:text-brand-blue font-medium"
+            >
+              MediFlow
             </button>
             <span className="text-slate-300">/</span>
-            <span className="font-bold text-slate-900 capitalize">{activeView.replace("-", " ")}</span>
+            <span className="font-semibold text-slate-800 capitalize">
+              {activeView.replace("-", " ")}
+            </span>
           </div>
 
           {/* Quick Search */}
@@ -303,16 +350,12 @@ export function ErpShell({
             />
           </div>
 
-          {/* Switch Role Fast Pill */}
-          <div className="hidden sm:flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase">Role:</span>
-            <span className="text-xs font-bold text-slate-800 capitalize">{currentRole}</span>
-            <button
-              onClick={() => onRoleChange(currentRole === "admin" ? "cashier" : "admin")}
-              className="ml-1 text-[10px] font-bold text-brand-blue hover:underline"
-            >
-              [Change]
-            </button>
+          {/* Role Status */}
+          <div className="hidden sm:flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs">
+            <span
+              className={`size-2 rounded-full ${currentRole === "admin" ? "bg-brand-blue" : "bg-emerald-500"}`}
+            />
+            <span className="font-semibold text-slate-700 capitalize">{currentRole} Portal</span>
           </div>
 
           {/* Notification Bell */}
@@ -344,14 +387,18 @@ export function ErpShell({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 rounded-2xl shadow-card">
               <DropdownMenuLabel className="text-xs font-bold">
-                {currentRole === "admin" ? "Dr. Sarah Khan (Administrator)" : "Bilal Ahmed (Cashier · Terminal 1)"}
+                {currentRole === "admin"
+                  ? "Dr. Sarah Khan (Administrator)"
+                  : "Bilal Ahmed (Cashier · Terminal 1)"}
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => {
                   const nextRole = currentRole === "admin" ? "cashier" : "admin";
                   onRoleChange(nextRole);
-                  toast.success(`Switched account to ${nextRole === "admin" ? "Dr. Sarah Khan (Admin)" : "Bilal Ahmed (Cashier)"}.`);
+                  toast.success(
+                    `Switched account to ${nextRole === "admin" ? "Dr. Sarah Khan (Admin)" : "Bilal Ahmed (Cashier)"}.`,
+                  );
                 }}
                 className="text-xs font-semibold text-brand-blue"
               >

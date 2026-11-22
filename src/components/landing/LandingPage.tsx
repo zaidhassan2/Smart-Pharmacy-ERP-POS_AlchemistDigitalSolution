@@ -28,18 +28,12 @@ export function LandingPage({ onOpenApp, onOpenLogin }: LandingPageProps) {
   return (
     <div className="min-h-screen bg-[#F6FAFD] text-slate-800 antialiased selection:bg-brand-blue selection:text-white">
       {/* Floating Header strictly with public links */}
-      <LandingHeader
-        onNavigateSection={handleScrollToSection}
-        onOpenLogin={onOpenLogin}
-      />
+      <LandingHeader onNavigateSection={handleScrollToSection} onOpenLogin={onOpenLogin} />
 
       <main>
         {/* Hero Section matching Reference Image */}
         <div id="hero">
-          <LandingHero
-            onOpenApp={onOpenApp}
-            onOpenLogin={onOpenLogin}
-          />
+          <LandingHero onOpenApp={onOpenApp} onOpenLogin={onOpenLogin} />
         </div>
 
         {/* About Us Section */}

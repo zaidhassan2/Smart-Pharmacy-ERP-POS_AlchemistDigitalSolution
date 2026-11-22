@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { AlertTriangle, Clock, PackageX, ArrowRight, ShieldAlert, Plus, CheckCircle2 } from "lucide-react";
+import {
+  AlertTriangle,
+  Clock,
+  PackageX,
+  ArrowRight,
+  ShieldAlert,
+  Plus,
+  CheckCircle2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
@@ -10,13 +18,29 @@ interface AlertsCenterViewProps {
   onOpenPoCreate?: () => void;
 }
 
+interface ExpiredAlertItem extends Batch {
+  medicineName: string;
+  category: string;
+  daysPast: number;
+}
+
+interface ExpiringAlertItem extends Batch {
+  medicineName: string;
+  category: string;
+}
+
+interface LowStockAlertItem extends Medicine {
+  shortage: number;
+  preferredSupplier: string;
+}
+
 export function AlertsCenterView({ medicines, onOpenPoCreate }: AlertsCenterViewProps) {
   const [activeTab, setActiveTab] = useState<"All" | "Expired" | "Expiring" | "LowStock">("All");
 
   // Filter 3 groups
-  const expiredBatches: any[] = [];
-  const expiringBatches: any[] = [];
-  const lowStockItems: any[] = [];
+  const expiredBatches: ExpiredAlertItem[] = [];
+  const expiringBatches: ExpiringAlertItem[] = [];
+  const lowStockItems: LowStockAlertItem[] = [];
 
   medicines.forEach((med) => {
     if (med.totalStock <= med.minThreshold) {
@@ -53,9 +77,12 @@ export function AlertsCenterView({ medicines, onOpenPoCreate }: AlertsCenterView
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Pharmacy Alerts Center</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Pharmacy Alerts Center
+          </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Real-time critical inventory exceptions: Expired stock, upcoming lot expiries, and reorder alerts.
+            Real-time critical inventory exceptions: Expired stock, upcoming lot expiries, and
+            reorder alerts.
           </p>
         </div>
       </div>
@@ -117,7 +144,10 @@ export function AlertsCenterView({ medicines, onOpenPoCreate }: AlertsCenterView
                 Expired Batches — Immediate Shelf Quarantine Required ({expiredBatches.length})
               </h3>
             </div>
-            <Badge variant="outline" className="border-rose-300 bg-white text-rose-700 font-bold text-[10px]">
+            <Badge
+              variant="outline"
+              className="border-rose-300 bg-white text-rose-700 font-bold text-[10px]"
+            >
               Critical Action
             </Badge>
           </div>
@@ -140,7 +170,9 @@ export function AlertsCenterView({ medicines, onOpenPoCreate }: AlertsCenterView
                     <td className="py-3 pl-6 font-bold text-slate-900">{it.medicineName}</td>
                     <td className="py-3 font-mono font-bold text-rose-600">{it.batchNumber}</td>
                     <td className="py-3">{it.category}</td>
-                    <td className="py-3 text-right font-extrabold text-rose-700">{it.availableQty} units</td>
+                    <td className="py-3 text-right font-extrabold text-rose-700">
+                      {it.availableQty} units
+                    </td>
                     <td className="py-3 font-medium text-slate-900">{it.expiryDate}</td>
                     <td className="py-3 text-rose-600 font-semibold">{it.daysPast} days ago</td>
                     <td className="py-3 pr-6 text-right">
@@ -148,7 +180,9 @@ export function AlertsCenterView({ medicines, onOpenPoCreate }: AlertsCenterView
                         size="sm"
                         variant="outline"
                         className="h-7 text-xs font-bold text-rose-700 border-rose-200 hover:bg-rose-50"
-                        onClick={() => toast.success(`Batch ${it.batchNumber} isolated to quarantine bin.`)}
+                        onClick={() =>
+                          toast.success(`Batch ${it.batchNumber} isolated to quarantine bin.`)
+                        }
                       >
                         Transfer to Quarantine
                       </Button>
@@ -171,7 +205,10 @@ export function AlertsCenterView({ medicines, onOpenPoCreate }: AlertsCenterView
                 Batches Reaching Expiry Within 30 Days ({expiringBatches.length})
               </h3>
             </div>
-            <Badge variant="outline" className="border-amber-300 bg-white text-amber-800 font-bold text-[10px]">
+            <Badge
+              variant="outline"
+              className="border-amber-300 bg-white text-amber-800 font-bold text-[10px]"
+            >
               Expiring Soon
             </Badge>
           </div>
@@ -194,7 +231,9 @@ export function AlertsCenterView({ medicines, onOpenPoCreate }: AlertsCenterView
                     <td className="py-3 pl-6 font-bold text-slate-900">{it.medicineName}</td>
                     <td className="py-3 font-mono font-bold text-brand-blue">{it.batchNumber}</td>
                     <td className="py-3">{it.category}</td>
-                    <td className="py-3 text-right font-extrabold text-slate-900">{it.availableQty} units</td>
+                    <td className="py-3 text-right font-extrabold text-slate-900">
+                      {it.availableQty} units
+                    </td>
                     <td className="py-3 font-medium text-slate-900">{it.expiryDate}</td>
                     <td className="py-3 text-center font-bold text-amber-700">
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px]">
@@ -206,7 +245,11 @@ export function AlertsCenterView({ medicines, onOpenPoCreate }: AlertsCenterView
                         size="sm"
                         variant="outline"
                         className="h-7 text-xs font-bold text-amber-800 border-amber-200 hover:bg-amber-50"
-                        onClick={() => toast.success(`Supplier debit return ticket prepared for batch ${it.batchNumber}.`)}
+                        onClick={() =>
+                          toast.success(
+                            `Supplier debit return ticket prepared for batch ${it.batchNumber}.`,
+                          )
+                        }
                       >
                         Prepare Supplier Return
                       </Button>
@@ -229,7 +272,10 @@ export function AlertsCenterView({ medicines, onOpenPoCreate }: AlertsCenterView
                 Low Stock Threshold Alerts ({lowStockItems.length})
               </h3>
             </div>
-            <Badge variant="outline" className="border-brand-blue/30 bg-white text-brand-blue font-bold text-[10px]">
+            <Badge
+              variant="outline"
+              className="border-brand-blue/30 bg-white text-brand-blue font-bold text-[10px]"
+            >
               Reorder Needed
             </Badge>
           </div>
@@ -251,9 +297,13 @@ export function AlertsCenterView({ medicines, onOpenPoCreate }: AlertsCenterView
                   <tr key={idx} className="hover:bg-sky-50/30">
                     <td className="py-3 pl-6 font-bold text-slate-900">{it.name}</td>
                     <td className="py-3">{it.category}</td>
-                    <td className="py-3 text-right font-extrabold text-amber-700">{it.totalStock} units</td>
+                    <td className="py-3 text-right font-extrabold text-amber-700">
+                      {it.totalStock} units
+                    </td>
                     <td className="py-3 text-right text-slate-500">{it.minThreshold} units</td>
-                    <td className="py-3 text-right font-bold text-rose-600">-{it.shortage} units</td>
+                    <td className="py-3 text-right font-bold text-rose-600">
+                      -{it.shortage} units
+                    </td>
                     <td className="py-3 font-medium text-slate-800">{it.preferredSupplier}</td>
                     <td className="py-3 pr-6 text-right">
                       <Button

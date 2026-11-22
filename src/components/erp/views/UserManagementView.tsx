@@ -1,5 +1,15 @@
 import { useState } from "react";
-import { Users, Shield, ShieldAlert, Check, X, UserCheck, RefreshCw, Plus, UserPlus } from "lucide-react";
+import {
+  Users,
+  Shield,
+  ShieldAlert,
+  Check,
+  X,
+  UserCheck,
+  RefreshCw,
+  Plus,
+  UserPlus,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -110,16 +120,18 @@ export function UserManagementView({ currentRole, onRoleSwitch }: UserManagement
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">User & Role Permissions Management</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            User & Role Permissions Management
+          </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Role-based access control separating administrative workflows from sales-counter cashier tasks.
+            Role-based access control separating administrative workflows from sales-counter cashier
+            tasks.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {/* Live Role Switcher Demo */}
           <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xs">
-            <span className="text-xs font-bold text-slate-500 pl-2">Current Active Role:</span>
+            <span className="text-xs font-bold text-slate-500 pl-2">Active Role:</span>
             <Button
               size="sm"
               variant={currentRole === "admin" ? "default" : "outline"}
@@ -162,7 +174,9 @@ export function UserManagementView({ currentRole, onRoleSwitch }: UserManagement
       {/* Users List */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-card">
         <div className="border-b border-slate-200 bg-slate-50 px-6 py-3.5 flex items-center justify-between">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Active Staff Accounts ({users.length})</h3>
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            Active Staff Accounts ({users.length})
+          </h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -183,14 +197,19 @@ export function UserManagementView({ currentRole, onRoleSwitch }: UserManagement
                   <td className="py-3.5">
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                        u.role === "admin" ? "bg-sky-50 text-brand-blue border border-sky-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                        u.role === "admin"
+                          ? "bg-sky-50 text-brand-blue border border-sky-200"
+                          : "bg-emerald-50 text-emerald-700 border border-emerald-200"
                       }`}
                     >
                       {u.role === "admin" ? "Admin / Pharmacist" : "Cashier / Sales Counter"}
                     </span>
                   </td>
                   <td className="py-3.5">
-                    <Badge variant="outline" className={`font-bold text-[10px] ${u.status === "Active" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-500"}`}>
+                    <Badge
+                      variant="outline"
+                      className={`font-bold text-[10px] ${u.status === "Active" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-500"}`}
+                    >
                       {u.status}
                     </Badge>
                   </td>
@@ -255,7 +274,9 @@ export function UserManagementView({ currentRole, onRoleSwitch }: UserManagement
       <Dialog open={isAddUserOpen} onOpenChange={setIsAddUserOpen}>
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">Add Staff Member</DialogTitle>
+            <DialogTitle className="text-base font-bold text-slate-900">
+              Add Staff Member
+            </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
               Create credentials and assign roles for pharmacy personnel.
             </DialogDescription>
@@ -290,7 +311,9 @@ export function UserManagementView({ currentRole, onRoleSwitch }: UserManagement
                   type="button"
                   onClick={() => setNewRole("cashier")}
                   className={`p-3 rounded-xl border text-left transition ${
-                    newRole === "cashier" ? "border-emerald-500 bg-emerald-50/50" : "border-slate-200 hover:bg-slate-50"
+                    newRole === "cashier"
+                      ? "border-emerald-500 bg-emerald-50/50"
+                      : "border-slate-200 hover:bg-slate-50"
                   }`}
                 >
                   <p className="text-xs font-bold text-slate-900">Cashier / Counter</p>
@@ -300,7 +323,9 @@ export function UserManagementView({ currentRole, onRoleSwitch }: UserManagement
                   type="button"
                   onClick={() => setNewRole("admin")}
                   className={`p-3 rounded-xl border text-left transition ${
-                    newRole === "admin" ? "border-brand-blue bg-sky-50/50" : "border-slate-200 hover:bg-slate-50"
+                    newRole === "admin"
+                      ? "border-brand-blue bg-sky-50/50"
+                      : "border-slate-200 hover:bg-slate-50"
                   }`}
                 >
                   <p className="text-xs font-bold text-slate-900">Admin / Pharmacist</p>
@@ -310,10 +335,20 @@ export function UserManagementView({ currentRole, onRoleSwitch }: UserManagement
             </div>
 
             <DialogFooter className="pt-3">
-              <Button type="button" variant="outline" size="sm" onClick={() => setIsAddUserOpen(false)} className="rounded-xl text-xs">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsAddUserOpen(false)}
+                className="rounded-xl text-xs"
+              >
                 Cancel
               </Button>
-              <Button type="submit" size="sm" className="rounded-xl bg-slate-900 text-xs font-bold text-white hover:bg-slate-800">
+              <Button
+                type="submit"
+                size="sm"
+                className="rounded-xl bg-slate-900 text-xs font-bold text-white hover:bg-slate-800"
+              >
                 Register Staff
               </Button>
             </DialogFooter>

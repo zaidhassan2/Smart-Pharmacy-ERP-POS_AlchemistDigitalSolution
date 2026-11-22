@@ -73,12 +73,7 @@ export interface Supplier {
 }
 
 export type PurchaseOrderStatus =
-  | "Draft"
-  | "Ordered"
-  | "Partially Received"
-  | "Received"
-  | "Completed"
-  | "Cancelled";
+  "Draft" | "Ordered" | "Partially Received" | "Received" | "Completed" | "Cancelled";
 
 export interface PurchaseOrderItem {
   medicineId: string;
@@ -165,7 +160,12 @@ export interface CustomerReturn {
     returnQty: number;
     unitRefund: number;
     totalRefund: number;
-    reason: "Wrong Medicine" | "Damaged Packaging" | "Customer Changed Mind" | "Product Quality Issue" | "Other";
+    reason:
+      | "Wrong Medicine"
+      | "Damaged Packaging"
+      | "Customer Changed Mind"
+      | "Product Quality Issue"
+      | "Other";
   }[];
   totalRefund: number;
   processedBy: string;
