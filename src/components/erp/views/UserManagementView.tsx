@@ -1,7 +1,17 @@
 import { useState } from "react";
-import { Users, Shield, ShieldAlert, Check, X, UserCheck, RefreshCw, Plus } from "lucide-react";
+import { Users, Shield, ShieldAlert, Check, X, UserCheck, RefreshCw, Plus, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import type { Role } from "@/types/pharmacy";
 
@@ -10,33 +20,76 @@ interface UserManagementViewProps {
   onRoleSwitch: (role: Role) => void;
 }
 
+interface StaffUser {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  status: "Active" | "Inactive";
+  lastActive: string;
+}
+
 export function UserManagementView({ currentRole, onRoleSwitch }: UserManagementViewProps) {
-  const users = [
+  const [users, setUsers] = useState<StaffUser[]>([
     {
       id: "u-1",
-      name: "Dr. Pharmacist",
-      email: "admin@mediflowcentral.pk",
-      role: "admin" as Role,
+      name: "Dr. Sarah Khan, RPh",
+      email: "sarah.khan@mediflow.pk",
+      role: "admin",
       status: "Active",
       lastActive: "Active right now",
     },
     {
       id: "u-2",
-      name: "S. Khan",
-      email: "skhan@mediflowcentral.pk",
-      role: "cashier" as Role,
+      name: "Bilal Ahmed",
+      email: "bilal.ahmed@mediflow.pk",
+      role: "cashier",
       status: "Active",
-      lastActive: "Today, 10:42 AM",
+      lastActive: "Today, 11:20 AM",
     },
     {
       id: "u-3",
-      name: "M. Raza",
-      email: "mraza@mediflowcentral.pk",
-      role: "cashier" as Role,
+      name: "Dr. Rabia Noor",
+      email: "rabia.noor@mediflow.pk",
+      role: "admin",
       status: "Active",
-      lastActive: "Today, 10:28 AM",
+      lastActive: "Today, 09:45 AM",
     },
-  ];
+    {
+      id: "u-4",
+      name: "Hamid Ali",
+      email: "hamid.ali@mediflow.pk",
+      role: "cashier",
+      status: "Inactive",
+      lastActive: "3 days ago",
+    },
+  ]);
+
+  const [isAddUserOpen, setIsAddUserOpen] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newRole, setNewRole] = useState<Role>("cashier");
+
+  const handleAddUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim() || !newEmail.trim()) {
+      toast.error("Please enter staff member name and email.");
+      return;
+    }
+    const created: StaffUser = {
+      id: `u-${Date.now()}`,
+      name: newName.trim(),
+      email: newEmail.trim(),
+      role: newRole,
+      status: "Active",
+      lastActive: "Just now",
+    };
+    setUsers([...users, created]);
+    setIsAddUserOpen(false);
+    setNewName("");
+    setNewEmail("");
+    toast.success(`Registered new staff user: ${created.name}`);
+  };
 
   const permissions = [
     { module: "Point of Sale (POS Billing)", admin: true, cashier: true },
@@ -63,42 +116,53 @@ export function UserManagementView({ currentRole, onRoleSwitch }: UserManagement
           </p>
         </div>
 
-        {/* Live Role Switcher Demo */}
-        <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xs">
-          <span className="text-xs font-bold text-slate-500 pl-2">Current Active Role:</span>
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Live Role Switcher Demo */}
+          <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xs">
+            <span className="text-xs font-bold text-slate-500 pl-2">Current Active Role:</span>
+            <Button
+              size="sm"
+              variant={currentRole === "admin" ? "default" : "outline"}
+              onClick={() => {
+                onRoleSwitch("admin");
+                toast.success("Switched to Admin / Pharmacist role (Full Access).");
+              }}
+              className={`rounded-xl text-xs font-bold ${
+                currentRole === "admin" ? "bg-brand-blue text-white" : "text-slate-700"
+              }`}
+            >
+              <Shield className="size-3.5 mr-1" /> Admin / Pharmacist
+            </Button>
+            <Button
+              size="sm"
+              variant={currentRole === "cashier" ? "default" : "outline"}
+              onClick={() => {
+                onRoleSwitch("cashier");
+                toast.info("Switched to Cashier / Counter role (Restricted View).");
+              }}
+              className={`rounded-xl text-xs font-bold ${
+                currentRole === "cashier" ? "bg-emerald-600 text-white" : "text-slate-700"
+              }`}
+            >
+              <UserCheck className="size-3.5 mr-1" /> Cashier / Counter
+            </Button>
+          </div>
+
           <Button
             size="sm"
-            variant={currentRole === "admin" ? "default" : "outline"}
-            onClick={() => {
-              onRoleSwitch("admin");
-              toast.success("Switched to Admin / Pharmacist role (Full Access).");
-            }}
-            className={`rounded-xl text-xs font-bold ${
-              currentRole === "admin" ? "bg-brand-blue text-white" : "text-slate-700"
-            }`}
+            onClick={() => setIsAddUserOpen(true)}
+            className="rounded-xl bg-slate-900 text-xs font-bold text-white hover:bg-slate-800"
           >
-            <Shield className="size-3.5 mr-1" /> Admin / Pharmacist
-          </Button>
-          <Button
-            size="sm"
-            variant={currentRole === "cashier" ? "default" : "outline"}
-            onClick={() => {
-              onRoleSwitch("cashier");
-              toast.info("Switched to Cashier / Counter role (Restricted View).");
-            }}
-            className={`rounded-xl text-xs font-bold ${
-              currentRole === "cashier" ? "bg-emerald-600 text-white" : "text-slate-700"
-            }`}
-          >
-            <UserCheck className="size-3.5 mr-1" /> Cashier / Counter
+            <UserPlus className="size-4 mr-1.5" />
+            Add Staff Member
           </Button>
         </div>
       </div>
 
       {/* Users List */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-card">
-        <div className="border-b border-slate-200 bg-slate-50 px-6 py-3.5">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Active Staff Accounts</h3>
+        <div className="border-b border-slate-200 bg-slate-50 px-6 py-3.5 flex items-center justify-between">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Active Staff Accounts ({users.length})</h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -126,7 +190,7 @@ export function UserManagementView({ currentRole, onRoleSwitch }: UserManagement
                     </span>
                   </td>
                   <td className="py-3.5">
-                    <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700 font-bold text-[10px]">
+                    <Badge variant="outline" className={`font-bold text-[10px] ${u.status === "Active" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-500"}`}>
                       {u.status}
                     </Badge>
                   </td>
@@ -186,6 +250,76 @@ export function UserManagementView({ currentRole, onRoleSwitch }: UserManagement
           </table>
         </div>
       </div>
+
+      {/* Add Staff User Dialog */}
+      <Dialog open={isAddUserOpen} onOpenChange={setIsAddUserOpen}>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-slate-900">Add Staff Member</DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Create credentials and assign roles for pharmacy personnel.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleAddUser} className="space-y-3.5 pt-2">
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-slate-700">Full Name</Label>
+              <Input
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="e.g. Dr. Usman Tariq"
+                className="h-9 text-xs rounded-xl"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-slate-700">Email Address</Label>
+              <Input
+                type="email"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                placeholder="e.g. usman.tariq@mediflow.pk"
+                className="h-9 text-xs rounded-xl"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-slate-700">Role Designation</Label>
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setNewRole("cashier")}
+                  className={`p-3 rounded-xl border text-left transition ${
+                    newRole === "cashier" ? "border-emerald-500 bg-emerald-50/50" : "border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  <p className="text-xs font-bold text-slate-900">Cashier / Counter</p>
+                  <p className="text-[10px] text-slate-500">POS & Returns only</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNewRole("admin")}
+                  className={`p-3 rounded-xl border text-left transition ${
+                    newRole === "admin" ? "border-brand-blue bg-sky-50/50" : "border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  <p className="text-xs font-bold text-slate-900">Admin / Pharmacist</p>
+                  <p className="text-[10px] text-slate-500">Full ERP Access</p>
+                </button>
+              </div>
+            </div>
+
+            <DialogFooter className="pt-3">
+              <Button type="button" variant="outline" size="sm" onClick={() => setIsAddUserOpen(false)} className="rounded-xl text-xs">
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" className="rounded-xl bg-slate-900 text-xs font-bold text-white hover:bg-slate-800">
+                Register Staff
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
