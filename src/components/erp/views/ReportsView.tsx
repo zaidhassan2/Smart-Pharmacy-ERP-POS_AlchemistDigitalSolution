@@ -64,9 +64,12 @@ export function ReportsView({ initialTab = "sales" }: ReportsViewProps) {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Financial & Operations Analytics</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Financial & Operations Analytics
+          </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Comprehensive audit reports, sales margins, procurement analytics, and balance sheets in PKR.
+            Comprehensive audit reports, sales margins, procurement analytics, and balance sheets in
+            PKR.
           </p>
         </div>
 
@@ -112,22 +115,30 @@ export function ReportsView({ initialTab = "sales" }: ReportsViewProps) {
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
             <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Monthly Revenue</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">
+                Monthly Revenue
+              </span>
               <p className="mt-1 text-2xl font-extrabold text-slate-900">Rs. 1,245,800</p>
               <span className="text-[11px] font-bold text-emerald-600">+8.2% vs last month</span>
             </div>
             <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Dispensed Prescriptions</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">
+                Dispensed Prescriptions
+              </span>
               <p className="mt-1 text-2xl font-extrabold text-slate-900">438 Tickets</p>
               <span className="text-[11px] text-slate-500">Avg ticket: Rs. 2,840</span>
             </div>
             <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Gross Sales Margin</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">
+                Gross Sales Margin
+              </span>
               <p className="mt-1 text-2xl font-extrabold text-emerald-600">30.0%</p>
               <span className="text-[11px] text-slate-500">COGS: Rs. 872,060</span>
             </div>
             <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Customer Refunds</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">
+                Customer Refunds
+              </span>
               <p className="mt-1 text-2xl font-extrabold text-slate-900">Rs. 1,840</p>
               <span className="text-[11px] text-slate-500">0.14% return rate</span>
             </div>
@@ -136,7 +147,9 @@ export function ReportsView({ initialTab = "sales" }: ReportsViewProps) {
           <div className="grid grid-cols-12 gap-5">
             <div className="col-span-12 lg:col-span-8 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
               <div className="flex items-center justify-between border-b pb-3">
-                <span className="text-xs font-bold text-slate-900">6-Month Revenue & COGS Trend (PKR)</span>
+                <span className="text-xs font-bold text-slate-900">
+                  6-Month Revenue & COGS Trend (PKR)
+                </span>
                 <span className="text-[11px] font-semibold text-brand-blue">Fiscal 2026</span>
               </div>
               <div className="h-64 w-full pt-4">
@@ -150,10 +163,25 @@ export function ReportsView({ initialTab = "sales" }: ReportsViewProps) {
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.5} />
                     <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 10 }} tickFormatter={(v) => `Rs. ${(v / 1000).toFixed(0)}k`} />
+                    <YAxis
+                      tick={{ fontSize: 10 }}
+                      tickFormatter={(v) => `Rs. ${(v / 1000).toFixed(0)}k`}
+                    />
                     <Tooltip formatter={(v) => [`Rs. ${Number(v).toLocaleString()}`, ""]} />
-                    <Area type="monotone" dataKey="sales" stroke="var(--brand-blue)" fill="url(#colorSales)" strokeWidth={2.5} />
-                    <Area type="monotone" dataKey="cogs" stroke="#64748b" fill="none" strokeWidth={2} />
+                    <Area
+                      type="monotone"
+                      dataKey="sales"
+                      stroke="var(--brand-blue)"
+                      fill="url(#colorSales)"
+                      strokeWidth={2.5}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="cogs"
+                      stroke="#64748b"
+                      fill="none"
+                      strokeWidth={2}
+                    />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -166,7 +194,13 @@ export function ReportsView({ initialTab = "sales" }: ReportsViewProps) {
               <div className="h-44 w-full pt-2">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={categoryMix} dataKey="value" innerRadius="60%" outerRadius="80%" paddingAngle={3}>
+                    <Pie
+                      data={categoryMix}
+                      dataKey="value"
+                      innerRadius="60%"
+                      outerRadius="80%"
+                      paddingAngle={3}
+                    >
                       {categoryMix.map((c, idx) => (
                         <Cell key={idx} fill={c.color} />
                       ))}
@@ -196,30 +230,40 @@ export function ReportsView({ initialTab = "sales" }: ReportsViewProps) {
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">YTD Inward Purchases</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">
+                YTD Inward Purchases
+              </span>
               <p className="mt-1 text-2xl font-extrabold text-slate-900">Rs. 1,245,800</p>
               <span className="text-[11px] text-slate-500">135 Purchase Orders Placed</span>
             </div>
             <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Outstanding Supplier Payables</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">
+                Outstanding Supplier Payables
+              </span>
               <p className="mt-1 text-2xl font-extrabold text-amber-700">Rs. 281,000</p>
               <span className="text-[11px] text-slate-500">Across 4 active distributors</span>
             </div>
             <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Distributor Debit Notes Claimed</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">
+                Distributor Debit Notes Claimed
+              </span>
               <p className="mt-1 text-2xl font-extrabold text-emerald-700">Rs. 1,362</p>
               <span className="text-[11px] text-slate-500">Expired & defective stock returns</span>
             </div>
           </div>
 
           <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
-            <h3 className="text-sm font-bold text-slate-900 mb-4">Purchases by Authorized Distributor (PKR)</h3>
+            <h3 className="text-sm font-bold text-slate-900 mb-4">
+              Purchases by Authorized Distributor (PKR)
+            </h3>
             <div className="space-y-3">
               {supplierPurchases.map((sp) => (
                 <div key={sp.supplier} className="space-y-1">
                   <div className="flex justify-between text-xs">
                     <span className="font-bold text-slate-900">{sp.supplier}</span>
-                    <span className="font-bold text-slate-900">Rs. {sp.amount.toLocaleString()} ({sp.orders} POs)</span>
+                    <span className="font-bold text-slate-900">
+                      Rs. {sp.amount.toLocaleString()} ({sp.orders} POs)
+                    </span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
                     <div
@@ -238,8 +282,12 @@ export function ReportsView({ initialTab = "sales" }: ReportsViewProps) {
       {tab === "pnl" && (
         <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card space-y-6 max-w-4xl mx-auto">
           <div className="border-b pb-4">
-            <h3 className="text-base font-bold text-slate-900">Statement of Profit and Loss (Demonstration)</h3>
-            <p className="text-xs text-slate-500">Period: 01 Nov 2026 to 22 Nov 2026 · Currency: PKR</p>
+            <h3 className="text-base font-bold text-slate-900">
+              Statement of Profit and Loss
+            </h3>
+            <p className="text-xs text-slate-500">
+              Period: 01 Nov 2026 to 22 Nov 2026 · Currency: PKR
+            </p>
           </div>
 
           <div className="space-y-3 text-xs">
@@ -283,7 +331,8 @@ export function ReportsView({ initialTab = "sales" }: ReportsViewProps) {
             </div>
 
             <div className="pt-2 text-[11px] text-slate-500 italic">
-              *Operating expenses (rent, staff salaries, electricity) may be configured in pharmacy settings to compute Net Profit.
+              *Operating expenses (rent, staff salaries, electricity) may be configured in pharmacy
+              settings to compute Net Profit.
             </div>
           </div>
         </div>
@@ -294,19 +343,29 @@ export function ReportsView({ initialTab = "sales" }: ReportsViewProps) {
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Valuation at Cost (Purchase)</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">
+                Valuation at Cost (Purchase)
+              </span>
               <p className="mt-1 text-2xl font-extrabold text-brand-blue">Rs. 18,75,000</p>
               <span className="text-[11px] text-slate-500">Total 1,248 cataloged SKUs</span>
             </div>
             <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Valuation at Retail MRP</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">
+                Valuation at Retail MRP
+              </span>
               <p className="mt-1 text-2xl font-extrabold text-emerald-700">Rs. 24,35,000</p>
-              <span className="text-[11px] text-emerald-600 font-bold">Unrealized gross potential: +29.8%</span>
+              <span className="text-[11px] text-emerald-600 font-bold">
+                Unrealized gross potential: +29.8%
+              </span>
             </div>
             <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-5 shadow-2xs">
-              <span className="text-[10px] font-bold text-rose-800 uppercase">Quarantined Expired Stock</span>
+              <span className="text-[10px] font-bold text-rose-800 uppercase">
+                Quarantined Expired Stock
+              </span>
               <p className="mt-1 text-2xl font-extrabold text-rose-700">Rs. 1,362</p>
-              <span className="text-[11px] text-rose-600 font-medium">Transferred for disposal / credit</span>
+              <span className="text-[11px] text-rose-600 font-medium">
+                Transferred for disposal / credit
+              </span>
             </div>
           </div>
         </div>

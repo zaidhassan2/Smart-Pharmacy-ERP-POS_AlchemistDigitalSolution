@@ -2,7 +2,14 @@ import { useState } from "react";
 import { AlertTriangle, Plus, Edit, Truck, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import type { Medicine } from "@/types/pharmacy";
 
@@ -44,7 +51,9 @@ export function LowStockView({ medicines, onOpenPoCreate }: LowStockViewProps) {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Low Stock & Reorder Forecasting</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Low Stock & Reorder Forecasting
+          </h1>
           <p className="mt-1 text-xs text-slate-500">
             Inventory shortage projection based on sales velocity and safety stock thresholds.
           </p>
@@ -72,8 +81,12 @@ export function LowStockView({ medicines, onOpenPoCreate }: LowStockViewProps) {
                 <tr key={med.id} className="hover:bg-slate-50">
                   <td className="py-3 pl-5 font-bold text-slate-900">{med.name}</td>
                   <td className="py-3">{med.category}</td>
-                  <td className="py-3 text-right font-extrabold text-amber-700">{med.totalStock} units</td>
-                  <td className="py-3 text-right font-semibold text-slate-500">{med.minThreshold} units</td>
+                  <td className="py-3 text-right font-extrabold text-amber-700">
+                    {med.totalStock} units
+                  </td>
+                  <td className="py-3 text-right font-semibold text-slate-500">
+                    {med.minThreshold} units
+                  </td>
                   <td className="py-3 text-right">{med.avgDailySales} units/day</td>
                   <td className="py-3 text-center">
                     <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-bold text-rose-800">
@@ -81,7 +94,9 @@ export function LowStockView({ medicines, onOpenPoCreate }: LowStockViewProps) {
                     </span>
                   </td>
                   <td className="py-3 text-slate-700 font-medium">{med.supplier}</td>
-                  <td className="py-3 text-right font-bold text-brand-blue">{med.suggestedReorder} units</td>
+                  <td className="py-3 text-right font-bold text-brand-blue">
+                    {med.suggestedReorder} units
+                  </td>
                   <td className="py-3 pr-5 text-right">
                     <div className="flex items-center justify-end gap-1.5">
                       <Button
@@ -99,7 +114,11 @@ export function LowStockView({ medicines, onOpenPoCreate }: LowStockViewProps) {
                       <Button
                         size="sm"
                         className="h-7 text-xs font-bold bg-brand-blue hover:bg-deep-blue text-white"
-                        onClick={() => toast.success(`Added ${med.suggestedReorder} units of ${med.name} to PO draft.`)}
+                        onClick={() =>
+                          toast.success(
+                            `Added ${med.suggestedReorder} units of ${med.name} to PO draft.`,
+                          )
+                        }
                       >
                         <Plus className="size-3 mr-1" /> Reorder
                       </Button>
@@ -116,12 +135,18 @@ export function LowStockView({ medicines, onOpenPoCreate }: LowStockViewProps) {
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
         <DialogContent className="max-w-xs rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">Edit Safety Threshold</DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">{selectedMed?.name}</DialogDescription>
+            <DialogTitle className="text-base font-bold text-slate-900">
+              Edit Safety Threshold
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              {selectedMed?.name}
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveThreshold} className="space-y-3 pt-2 text-xs">
             <div>
-              <label className="block font-semibold text-slate-700">Minimum Inventory Threshold</label>
+              <label className="block font-semibold text-slate-700">
+                Minimum Inventory Threshold
+              </label>
               <Input
                 type="number"
                 min="5"
@@ -132,10 +157,18 @@ export function LowStockView({ medicines, onOpenPoCreate }: LowStockViewProps) {
               />
             </div>
             <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" className="rounded-xl" onClick={() => setIsEditOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-xl"
+                onClick={() => setIsEditOpen(false)}
+              >
                 Cancel
               </Button>
-              <Button type="submit" className="rounded-xl bg-brand-blue text-white hover:bg-deep-blue">
+              <Button
+                type="submit"
+                className="rounded-xl bg-brand-blue text-white hover:bg-deep-blue"
+              >
                 Save
               </Button>
             </DialogFooter>

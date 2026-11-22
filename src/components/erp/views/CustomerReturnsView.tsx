@@ -3,7 +3,14 @@ import { RotateCcw, Search, FileText, CheckCircle2, AlertTriangle, Printer } fro
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import type { SaleTransaction, CustomerReturn } from "@/types/pharmacy";
 
@@ -14,19 +21,28 @@ interface CustomerReturnsViewProps {
   cashierName: string;
 }
 
-export function CustomerReturnsView({ sales, customerReturns, onAddReturn, cashierName }: CustomerReturnsViewProps) {
+export function CustomerReturnsView({
+  sales,
+  customerReturns,
+  onAddReturn,
+  cashierName,
+}: CustomerReturnsViewProps) {
   const [invoiceQuery, setInvoiceQuery] = useState("");
   const [matchedSale, setMatchedSale] = useState<SaleTransaction | null>(null);
   const [selectedItemIndex, setSelectedItemIndex] = useState<number | null>(null);
   const [returnQty, setReturnQty] = useState(1);
-  const [returnReason, setReturnReason] = useState<CustomerReturn["items"][0]["reason"]>("Customer Changed Mind");
+  const [returnReason, setReturnReason] =
+    useState<CustomerReturn["items"][0]["reason"]>("Customer Changed Mind");
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
   const [lastReturn, setLastReturn] = useState<CustomerReturn | null>(null);
 
   const handleSearchInvoice = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = invoiceQuery.trim().toUpperCase();
-    const found = sales.find((s) => s.invoiceNumber.toUpperCase() === clean || s.invoiceNumber.replace("INV-", "") === clean);
+    const found = sales.find(
+      (s) =>
+        s.invoiceNumber.toUpperCase() === clean || s.invoiceNumber.replace("INV-", "") === clean,
+    );
     if (found) {
       setMatchedSale(found);
       setSelectedItemIndex(0);
@@ -80,9 +96,12 @@ export function CustomerReturnsView({ sales, customerReturns, onAddReturn, cashi
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Patient & Customer Returns</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          Patient & Customer Returns
+        </h1>
         <p className="mt-1 text-xs text-slate-500">
-          Process verified cash refunds against original sales invoices with original batch lot tracking.
+          Process verified cash refunds against original sales invoices with original batch lot
+          tracking.
         </p>
       </div>
 
@@ -100,7 +119,10 @@ export function CustomerReturnsView({ sales, customerReturns, onAddReturn, cashi
             onChange={(e) => setInvoiceQuery(e.target.value)}
             className="h-10 rounded-xl text-xs max-w-md font-mono"
           />
-          <Button type="submit" className="h-10 rounded-xl bg-brand-blue text-white text-xs font-bold hover:bg-deep-blue">
+          <Button
+            type="submit"
+            className="h-10 rounded-xl bg-brand-blue text-white text-xs font-bold hover:bg-deep-blue"
+          >
             <Search className="size-3.5 mr-1.5" /> Look Up Invoice
           </Button>
         </form>
@@ -110,17 +132,23 @@ export function CustomerReturnsView({ sales, customerReturns, onAddReturn, cashi
           <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between text-xs border-b border-sky-100 pb-2">
               <div>
-                <span className="font-bold text-slate-900">Invoice: #{matchedSale.invoiceNumber}</span>
+                <span className="font-bold text-slate-900">
+                  Invoice: #{matchedSale.invoiceNumber}
+                </span>
                 <span className="ml-2 text-slate-500">({matchedSale.timestamp})</span>
               </div>
               <div>
-                <span className="text-slate-600">Customer: <strong className="text-slate-900">{matchedSale.customerName}</strong></span>
+                <span className="text-slate-600">
+                  Customer: <strong className="text-slate-900">{matchedSale.customerName}</strong>
+                </span>
               </div>
             </div>
 
             {/* Select Item to Return */}
             <div>
-              <p className="text-xs font-bold text-slate-800 mb-2">Step 2: Select Purchased Item to Return</p>
+              <p className="text-xs font-bold text-slate-800 mb-2">
+                Step 2: Select Purchased Item to Return
+              </p>
               <div className="space-y-1.5">
                 {matchedSale.items.map((it, idx) => (
                   <label
@@ -143,12 +171,17 @@ export function CustomerReturnsView({ sales, customerReturns, onAddReturn, cashi
                       />
                       <div>
                         <p className="font-bold text-slate-900">{it.medicineName}</p>
-                        <p className="text-[10px] text-slate-500">Original Batch: {it.batchNumber} · Unit Price: Rs. {it.unitPrice.toFixed(2)}</p>
+                        <p className="text-[10px] text-slate-500">
+                          Original Batch: {it.batchNumber} · Unit Price: Rs.{" "}
+                          {it.unitPrice.toFixed(2)}
+                        </p>
                       </div>
                     </div>
                     <div className="text-right">
                       <span className="font-bold text-slate-900">{it.quantity} purchased</span>
-                      <span className="block text-[10px] text-emerald-700 font-semibold">Eligible: {it.quantity}</span>
+                      <span className="block text-[10px] text-emerald-700 font-semibold">
+                        Eligible: {it.quantity}
+                      </span>
                     </div>
                   </label>
                 ))}
@@ -159,7 +192,9 @@ export function CustomerReturnsView({ sales, customerReturns, onAddReturn, cashi
             {selectedItemIndex !== null && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Return Quantity</label>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Return Quantity
+                  </label>
                   <Input
                     type="number"
                     min="1"
@@ -173,10 +208,14 @@ export function CustomerReturnsView({ sales, customerReturns, onAddReturn, cashi
                   </span>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Reason for Return</label>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Reason for Return
+                  </label>
                   <select
                     value={returnReason}
-                    onChange={(e) => setReturnReason(e.target.value as any)}
+                    onChange={(e) =>
+                      setReturnReason(e.target.value as CustomerReturn["items"][0]["reason"])
+                    }
                     className="mt-1 h-9 w-full rounded-xl border border-slate-200 bg-white px-2 text-xs font-semibold"
                   >
                     <option value="Customer Changed Mind">Customer Changed Mind</option>
@@ -197,7 +236,10 @@ export function CustomerReturnsView({ sales, customerReturns, onAddReturn, cashi
                     Rs. {(returnQty * matchedSale.items[selectedItemIndex].unitPrice).toFixed(2)}
                   </strong>
                 </div>
-                <Button onClick={handleConfirmReturn} className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                <Button
+                  onClick={handleConfirmReturn}
+                  className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+                >
                   Confirm Return & Issue Refund
                 </Button>
               </div>
@@ -209,7 +251,9 @@ export function CustomerReturnsView({ sales, customerReturns, onAddReturn, cashi
       {/* Historical Customer Returns Table */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-card">
         <div className="border-b border-slate-200 bg-slate-50 px-6 py-3.5">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Processed Returns Log</h3>
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            Processed Returns Log
+          </h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[750px] text-left text-xs">
@@ -228,16 +272,24 @@ export function CustomerReturnsView({ sales, customerReturns, onAddReturn, cashi
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {customerReturns.map((ret) => (
                 <tr key={ret.id} className="hover:bg-slate-50">
-                  <td className="py-3 pl-5 font-mono font-bold text-brand-blue">#{ret.returnNumber}</td>
+                  <td className="py-3 pl-5 font-mono font-bold text-brand-blue">
+                    #{ret.returnNumber}
+                  </td>
                   <td className="py-3 font-mono text-slate-600">#{ret.originalInvoice}</td>
                   <td className="py-3 font-semibold text-slate-900">{ret.customerName}</td>
                   <td className="py-3">
                     <span className="font-bold text-slate-900">{ret.items[0]?.medicineName}</span>
-                    <span className="block text-[10px] font-mono text-slate-400">Lot: {ret.items[0]?.batchNumber}</span>
+                    <span className="block text-[10px] font-mono text-slate-400">
+                      Lot: {ret.items[0]?.batchNumber}
+                    </span>
                   </td>
-                  <td className="py-3 text-center font-bold text-slate-900">{ret.items[0]?.returnQty}</td>
+                  <td className="py-3 text-center font-bold text-slate-900">
+                    {ret.items[0]?.returnQty}
+                  </td>
                   <td className="py-3 text-[11px] text-slate-600">{ret.items[0]?.reason}</td>
-                  <td className="py-3 text-right font-extrabold text-emerald-700">Rs. {ret.totalRefund.toFixed(2)}</td>
+                  <td className="py-3 text-right font-extrabold text-emerald-700">
+                    Rs. {ret.totalRefund.toFixed(2)}
+                  </td>
                   <td className="py-3 pr-5 text-right text-slate-500">{ret.processedBy}</td>
                 </tr>
               ))}
@@ -250,8 +302,12 @@ export function CustomerReturnsView({ sales, customerReturns, onAddReturn, cashi
       <Dialog open={isReceiptOpen} onOpenChange={setIsReceiptOpen}>
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">Return Voucher Issued</DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">Refund voucher for customer cash payout.</DialogDescription>
+            <DialogTitle className="text-base font-bold text-slate-900">
+              Return Voucher Issued
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Refund voucher for customer cash payout.
+            </DialogDescription>
           </DialogHeader>
           {lastReturn && (
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 font-mono text-xs space-y-2">
@@ -269,10 +325,15 @@ export function CustomerReturnsView({ sales, customerReturns, onAddReturn, cashi
               </div>
               <div className="py-2 border-b border-t my-2">
                 <div className="flex justify-between font-bold">
-                  <span>{lastReturn.items[0]?.medicineName} × {lastReturn.items[0]?.returnQty}</span>
+                  <span>
+                    {lastReturn.items[0]?.medicineName} × {lastReturn.items[0]?.returnQty}
+                  </span>
                   <span>Rs. {lastReturn.totalRefund.toFixed(2)}</span>
                 </div>
-                <p className="text-[10px] text-slate-500">Batch Lot: {lastReturn.items[0]?.batchNumber} · Reason: {lastReturn.items[0]?.reason}</p>
+                <p className="text-[10px] text-slate-500">
+                  Batch Lot: {lastReturn.items[0]?.batchNumber} · Reason:{" "}
+                  {lastReturn.items[0]?.reason}
+                </p>
               </div>
               <div className="flex justify-between font-extrabold text-sm">
                 <span>Net Cash Refunded:</span>
@@ -281,7 +342,11 @@ export function CustomerReturnsView({ sales, customerReturns, onAddReturn, cashi
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" className="rounded-xl" onClick={() => setIsReceiptOpen(false)}>
+            <Button
+              variant="outline"
+              className="rounded-xl"
+              onClick={() => setIsReceiptOpen(false)}
+            >
               Close
             </Button>
             <Button

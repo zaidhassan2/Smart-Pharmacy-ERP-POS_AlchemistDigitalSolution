@@ -23,7 +23,8 @@ export function LandingCTA({ onOpenApp }: LandingCTAProps) {
         </h2>
 
         <p className="mx-auto mt-4 max-w-2xl text-base text-slate-300 sm:text-lg">
-          Bring inventory, procurement, billing, expiry tracking and reporting together with MediFlow ERP. Experience the full demonstration platform now.
+          Bring inventory, procurement, billing, expiry tracking and reporting together with
+          MediFlow ERP. Experience modern pharmacy management today.
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
@@ -46,7 +47,7 @@ export function LandingCTA({ onOpenApp }: LandingCTAProps) {
         </div>
 
         <p className="mt-6 text-xs text-slate-400">
-          Demonstration platform ready · Full interactive pharmacy modules loaded
+          Enterprise ready · Clinical grade pharmacy management modules
         </p>
       </div>
     </section>

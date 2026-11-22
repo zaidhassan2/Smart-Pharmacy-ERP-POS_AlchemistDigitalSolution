@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { UploadCloud, FileText, CheckCircle2, ArrowRight, Sparkles, Check, Database, RefreshCw } from "lucide-react";
+import {
+  UploadCloud,
+  FileText,
+  CheckCircle2,
+  ArrowRight,
+  Sparkles,
+  Check,
+  Database,
+  RefreshCw,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface LandingAIShowcaseProps {
@@ -34,7 +43,8 @@ export function LandingAIShowcase({ onOpenApp }: LandingAIShowcaseProps) {
             From Supplier Paper Bill to Inventory in 30 Seconds
           </h2>
           <p className="mt-3 text-base text-slate-300 sm:text-lg">
-            MediFlow parses distributor invoices, maps batches, validates trade discounts, and reconciles line items against open purchase orders.
+            MediFlow parses distributor invoices, maps batches, validates trade discounts, and
+            reconciles line items against open purchase orders.
           </p>
         </div>
 
@@ -51,8 +61,8 @@ export function LandingAIShowcase({ onOpenApp }: LandingAIShowcaseProps) {
                   isActive
                     ? "border border-cyan-400/40 bg-slate-800/90 shadow-md ring-1 ring-cyan-400/30"
                     : isCompleted
-                    ? "border border-slate-700 bg-slate-800/40 hover:bg-slate-800/70"
-                    : "border border-slate-800 bg-slate-800/20 opacity-60 hover:opacity-100"
+                      ? "border border-slate-700 bg-slate-800/40 hover:bg-slate-800/70"
+                      : "border border-slate-800 bg-slate-800/20 opacity-60 hover:opacity-100"
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -61,13 +71,15 @@ export function LandingAIShowcase({ onOpenApp }: LandingAIShowcaseProps) {
                       isActive
                         ? "bg-cyan-400 text-slate-950 font-black"
                         : isCompleted
-                        ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                        : "bg-slate-700 text-slate-300"
+                          ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                          : "bg-slate-700 text-slate-300"
                     }`}
                   >
                     {isCompleted ? <Check className="size-3.5" /> : step.num}
                   </span>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Step 0{step.num}</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Step 0{step.num}
+                  </span>
                 </div>
                 <p className="mt-2 text-xs font-bold text-white">{step.title}</p>
                 <p className="mt-0.5 text-[10px] text-slate-400">{step.subtitle}</p>
@@ -86,7 +98,9 @@ export function LandingAIShowcase({ onOpenApp }: LandingAIShowcaseProps) {
               </span>
               <div>
                 <p className="text-xs font-bold text-white">Invoice_WellSpring_PO184_Scan.pdf</p>
-                <p className="text-[10px] text-slate-400">Supplier: WellSpring Distributors · Dated: 20 Nov 2026</p>
+                <p className="text-[10px] text-slate-400">
+                  Supplier: WellSpring Distributors · Dated: 20 Nov 2026
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -131,7 +145,9 @@ export function LandingAIShowcase({ onOpenApp }: LandingAIShowcaseProps) {
                       <CheckCircle2 className="size-3" /> Exact PO Match
                     </span>
                   </td>
-                  <td className="py-3 pr-2 text-right text-cyan-400 font-semibold cursor-pointer">Verify</td>
+                  <td className="py-3 pr-2 text-right text-cyan-400 font-semibold cursor-pointer">
+                    Verify
+                  </td>
                 </tr>
                 <tr className="hover:bg-slate-750">
                   <td className="py-3 pl-2 font-bold text-white">Risek 40mg Capsules</td>
@@ -145,7 +161,9 @@ export function LandingAIShowcase({ onOpenApp }: LandingAIShowcaseProps) {
                       <CheckCircle2 className="size-3" /> Exact PO Match
                     </span>
                   </td>
-                  <td className="py-3 pr-2 text-right text-cyan-400 font-semibold cursor-pointer">Verify</td>
+                  <td className="py-3 pr-2 text-right text-cyan-400 font-semibold cursor-pointer">
+                    Verify
+                  </td>
                 </tr>
                 <tr className="hover:bg-slate-750">
                   <td className="py-3 pl-2 font-bold text-white">Cetirizine 10mg Tablets</td>
@@ -159,7 +177,9 @@ export function LandingAIShowcase({ onOpenApp }: LandingAIShowcaseProps) {
                       <CheckCircle2 className="size-3" /> Matched PO-0184
                     </span>
                   </td>
-                  <td className="py-3 pr-2 text-right text-cyan-400 font-semibold cursor-pointer">Verify</td>
+                  <td className="py-3 pr-2 text-right text-cyan-400 font-semibold cursor-pointer">
+                    Verify
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -167,7 +187,10 @@ export function LandingAIShowcase({ onOpenApp }: LandingAIShowcaseProps) {
 
           {/* Action Footer */}
           <div className="flex flex-wrap items-center justify-between border-t border-slate-700 bg-slate-800/80 px-5 py-3 text-xs">
-            <span className="text-slate-400">Total Invoice Amount: <strong className="text-white font-bold">Rs. 62,750</strong> (Tax Exempted)</span>
+            <span className="text-slate-400">
+              Total Invoice Amount: <strong className="text-white font-bold">Rs. 62,750</strong>{" "}
+              (Tax Exempted)
+            </span>
             <div className="flex items-center gap-3">
               <Button
                 variant="outline"

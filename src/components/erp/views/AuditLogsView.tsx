@@ -26,9 +26,12 @@ export function AuditLogsView({ logs }: AuditLogsViewProps) {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Activity & Regulatory Audit Trail</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Activity & Regulatory Audit Trail
+          </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Immutable log of counter dispensing, batch disposals, stock reconciliations, and configuration edits.
+            Immutable log of counter dispensing, batch disposals, stock reconciliations, and
+            configuration edits.
           </p>
         </div>
       </div>
@@ -96,8 +99,8 @@ export function AuditLogsView({ logs }: AuditLogsViewProps) {
                         log.status === "Success"
                           ? "border-emerald-200 bg-emerald-50 text-emerald-700 font-bold"
                           : log.status === "Warning"
-                          ? "border-amber-200 bg-amber-50 text-amber-700 font-bold"
-                          : "border-sky-200 bg-sky-50 text-brand-blue font-bold"
+                            ? "border-amber-200 bg-amber-50 text-amber-700 font-bold"
+                            : "border-sky-200 bg-sky-50 text-brand-blue font-bold"
                       }
                     >
                       {log.status}

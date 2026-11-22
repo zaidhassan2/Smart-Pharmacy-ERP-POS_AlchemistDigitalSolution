@@ -3,7 +3,14 @@ import { Plus, User, Phone, Mail, ShoppingBag, Clock, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import type { Customer } from "@/types/pharmacy";
 
@@ -25,7 +32,7 @@ export function CustomerManagementView({ customers, onAddCustomer }: CustomerMan
     (c) =>
       c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       c.phone.includes(searchTerm) ||
-      c.email.toLowerCase().includes(searchTerm.toLowerCase())
+      c.email.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const handleCreateCustomer = (e: React.FormEvent) => {
@@ -50,12 +57,18 @@ export function CustomerManagementView({ customers, onAddCustomer }: CustomerMan
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Customer & Patient Registry</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Customer & Patient Registry
+          </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Registered patients, chronic medication profiles, visit records, and transaction histories.
+            Registered patients, chronic medication profiles, visit records, and transaction
+            histories.
           </p>
         </div>
-        <Button onClick={() => setIsAddOpen(true)} className="gap-2 rounded-xl bg-brand-blue text-xs font-bold text-white hover:bg-deep-blue shadow-sm">
+        <Button
+          onClick={() => setIsAddOpen(true)}
+          className="gap-2 rounded-xl bg-brand-blue text-xs font-bold text-white hover:bg-deep-blue shadow-sm"
+        >
           <Plus className="size-4" />
           <span>Add Customer Profile</span>
         </Button>
@@ -104,12 +117,18 @@ export function CustomerManagementView({ customers, onAddCustomer }: CustomerMan
 
             <div className="mt-5 border-t border-slate-100 pt-3.5 flex items-center justify-between text-xs">
               <div>
-                <span className="text-[10px] text-slate-400 font-bold uppercase">Total Dispensed</span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase">
+                  Total Dispensed
+                </span>
                 <p className="font-bold text-slate-900">{cust.totalOrdersCount} orders</p>
               </div>
               <div className="text-right">
-                <span className="text-[10px] text-slate-400 font-bold uppercase">Lifetime Spend</span>
-                <p className="font-extrabold text-emerald-700">Rs. {cust.totalPurchases.toLocaleString()}</p>
+                <span className="text-[10px] text-slate-400 font-bold uppercase">
+                  Lifetime Spend
+                </span>
+                <p className="font-extrabold text-emerald-700">
+                  Rs. {cust.totalPurchases.toLocaleString()}
+                </p>
               </div>
             </div>
           </div>
@@ -119,12 +138,18 @@ export function CustomerManagementView({ customers, onAddCustomer }: CustomerMan
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">Add Patient / Customer</DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">Record contact details for medication alerts and billing history.</DialogDescription>
+            <DialogTitle className="text-base font-bold text-slate-900">
+              Add Patient / Customer
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Record contact details for medication alerts and billing history.
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateCustomer} className="space-y-3 pt-2 text-xs">
             <div>
-              <label className="block font-semibold text-slate-700">Patient / Customer Full Name</label>
+              <label className="block font-semibold text-slate-700">
+                Patient / Customer Full Name
+              </label>
               <Input
                 required
                 placeholder="e.g. Dr. Haris Mahmood"
@@ -164,10 +189,18 @@ export function CustomerManagementView({ customers, onAddCustomer }: CustomerMan
               </select>
             </div>
             <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" className="rounded-xl" onClick={() => setIsAddOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-xl"
+                onClick={() => setIsAddOpen(false)}
+              >
                 Cancel
               </Button>
-              <Button type="submit" className="rounded-xl bg-brand-blue text-white hover:bg-deep-blue">
+              <Button
+                type="submit"
+                className="rounded-xl bg-brand-blue text-white hover:bg-deep-blue"
+              >
                 Save Profile
               </Button>
             </DialogFooter>

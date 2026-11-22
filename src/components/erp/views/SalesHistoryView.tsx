@@ -3,7 +3,14 @@ import { Search, Receipt, ArrowRight, Printer, Eye, Filter } from "lucide-react"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import type { SaleTransaction } from "@/types/pharmacy";
 
@@ -19,16 +26,19 @@ export function SalesHistoryView({ sales }: SalesHistoryViewProps) {
     (s) =>
       s.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
       s.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.cashierName.toLowerCase().includes(searchTerm.toLowerCase())
+      s.cashierName.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Sales History & Invoicing Ledger</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Sales History & Invoicing Ledger
+          </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Chronological register of all completed retail counter transactions, payment methods, and invoices.
+            Chronological register of all completed retail counter transactions, payment methods,
+            and invoices.
           </p>
         </div>
       </div>
@@ -66,7 +76,9 @@ export function SalesHistoryView({ sales }: SalesHistoryViewProps) {
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {filtered.map((sale) => (
                 <tr key={sale.id} className="transition-colors hover:bg-sky-soft/30">
-                  <td className="py-3 pl-5 font-mono font-bold text-brand-blue">#{sale.invoiceNumber}</td>
+                  <td className="py-3 pl-5 font-mono font-bold text-brand-blue">
+                    #{sale.invoiceNumber}
+                  </td>
                   <td className="py-3 font-semibold text-slate-900">{sale.customerName}</td>
                   <td className="py-3 text-slate-600">{sale.cashierName}</td>
                   <td className="py-3 text-slate-500">{sale.timestamp}</td>
@@ -75,7 +87,9 @@ export function SalesHistoryView({ sales }: SalesHistoryViewProps) {
                   <td className="py-3 text-right text-emerald-700 font-medium">
                     {sale.discount > 0 ? `-Rs. ${sale.discount.toFixed(2)}` : "—"}
                   </td>
-                  <td className="py-3 text-right font-extrabold text-slate-900">Rs. {sale.netTotal.toFixed(2)}</td>
+                  <td className="py-3 text-right font-extrabold text-slate-900">
+                    Rs. {sale.netTotal.toFixed(2)}
+                  </td>
                   <td className="py-3 text-center">
                     <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
                       {sale.paymentMethod}
@@ -102,7 +116,9 @@ export function SalesHistoryView({ sales }: SalesHistoryViewProps) {
       <Dialog open={selectedSale !== null} onOpenChange={(open) => !open && setSelectedSale(null)}>
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">Invoice {selectedSale?.invoiceNumber}</DialogTitle>
+            <DialogTitle className="text-base font-bold text-slate-900">
+              Invoice {selectedSale?.invoiceNumber}
+            </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
               Customer: {selectedSale?.customerName} · Cashier: {selectedSale?.cashierName}
             </DialogDescription>
@@ -124,9 +140,13 @@ export function SalesHistoryView({ sales }: SalesHistoryViewProps) {
                     {selectedSale.items.map((it, idx) => (
                       <tr key={idx}>
                         <td className="p-2 font-bold text-slate-900">{it.medicineName}</td>
-                        <td className="p-2 font-mono text-[10px] text-brand-blue">{it.batchNumber}</td>
+                        <td className="p-2 font-mono text-[10px] text-brand-blue">
+                          {it.batchNumber}
+                        </td>
                         <td className="p-2 text-center font-bold">{it.quantity}</td>
-                        <td className="p-2 text-right font-extrabold text-slate-900">Rs. {it.subtotal.toFixed(2)}</td>
+                        <td className="p-2 text-right font-extrabold text-slate-900">
+                          Rs. {it.subtotal.toFixed(2)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -141,7 +161,11 @@ export function SalesHistoryView({ sales }: SalesHistoryViewProps) {
           )}
 
           <DialogFooter className="gap-2">
-            <Button variant="outline" className="rounded-xl text-xs font-bold" onClick={() => setSelectedSale(null)}>
+            <Button
+              variant="outline"
+              className="rounded-xl text-xs font-bold"
+              onClick={() => setSelectedSale(null)}
+            >
               Close
             </Button>
             <Button

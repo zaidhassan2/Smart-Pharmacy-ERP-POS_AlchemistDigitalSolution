@@ -1,4 +1,5 @@
-import { ArrowRight, HeartPulse, Plus } from "lucide-react";
+import { ArrowRight, HeartPulse } from "lucide-react";
+import { BrandLogo } from "@/components/common/BrandLogo";
 import { Button } from "@/components/ui/button";
 
 interface LandingHeroProps {
@@ -30,7 +31,6 @@ export function LandingHero({ onOpenApp, onOpenLogin }: LandingHeroProps) {
 
             {/* ===== LAPTOP SCREEN: reproduces the website's own hero design ===== */}
             <div className="relative overflow-hidden rounded-[1.8rem] bg-gradient-to-b from-[#EBF5FC] via-[#F1F8FD] to-[#D6EAF8] text-slate-900 shadow-inner min-h-[560px] sm:min-h-[620px] lg:min-h-[680px] flex flex-col justify-between p-5 sm:p-9 lg:p-12">
-
               {/* Soft background landscape shapes */}
               <div className="pointer-events-none absolute inset-0 overflow-hidden">
                 {/* Snowy hills SVG */}
@@ -71,17 +71,15 @@ export function LandingHero({ onOpenApp, onOpenLogin }: LandingHeroProps) {
               {/* In-screen floating header (mini replica of the real header) */}
               <div className="relative z-20 flex items-center justify-between">
                 {/* Logo */}
-                <div className="flex items-center gap-1.5">
-                  <div className="flex size-6 items-center justify-center rounded-lg bg-gradient-to-tr from-brand-blue to-cyan-bright text-white shadow-xs">
-                    <Plus className="size-3.5 stroke-[2.75]" />
-                  </div>
-                  <span className="text-sm font-bold tracking-tight text-slate-900">MediFlow</span>
-                </div>
+                <BrandLogo size="sm" />
 
                 {/* Frosted pill nav */}
                 <nav className="hidden sm:flex items-center gap-0.5 rounded-full border border-white/70 bg-white/75 px-4 py-1.5 shadow-xs backdrop-blur-md">
                   {["Home", "About Us", "Services", "How It Works", "Support"].map((label) => (
-                    <span key={label} className="rounded-full px-2.5 py-0.5 text-[10px] font-medium text-slate-700">
+                    <span
+                      key={label}
+                      className="rounded-full px-2.5 py-0.5 text-[10px] font-medium text-slate-700"
+                    >
                       {label}
                     </span>
                   ))}
@@ -100,14 +98,20 @@ export function LandingHero({ onOpenApp, onOpenLogin }: LandingHeroProps) {
               <div className="relative z-10 my-auto grid grid-cols-12 items-center gap-6 pt-5 sm:pt-8">
                 {/* Left: Bold headline + CTA */}
                 <div className="col-span-12 lg:col-span-6 text-left space-y-4">
-                  <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-normal tracking-tight text-slate-900 leading-[1.1]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
-                    Smarter<br />
-                    <span className="font-semibold">Healthcare</span><br />
+                  <h1
+                    className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-normal tracking-tight text-slate-900 leading-[1.1]"
+                    style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
+                  >
+                    Smarter
+                    <br />
+                    <span className="font-semibold">Healthcare</span>
+                    <br />
                     Better Living
                   </h1>
 
                   <p className="hidden sm:block text-xs text-slate-600 max-w-xs leading-relaxed">
-                    Comprehensive digital health solutions empowering patient care, preventive measures, and personalized wellness.
+                    Comprehensive digital health solutions empowering patient care, preventive
+                    measures, and personalized wellness.
                   </p>
 
                   <div className="pt-1 flex flex-wrap items-center gap-2.5">
@@ -122,7 +126,7 @@ export function LandingHero({ onOpenApp, onOpenLogin }: LandingHeroProps) {
                       onClick={() => onOpenApp("dashboard")}
                       className="rounded-full border border-slate-300/80 bg-white/70 backdrop-blur-sm px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-white transition-all cursor-pointer"
                     >
-                      Live ERP Demo
+                      Enter ERP System
                     </button>
                   </div>
                 </div>
@@ -185,8 +189,24 @@ export function LandingHero({ onOpenApp, onOpenLogin }: LandingHeroProps) {
                         opacity="0.75"
                       />
                       {/* High-gloss specular highlights */}
-                      <ellipse cx="140" cy="120" rx="35" ry="12" transform="rotate(-35 140 120)" fill="#ffffff" opacity="0.6" />
-                      <ellipse cx="260" cy="140" rx="45" ry="15" transform="rotate(35 260 140)" fill="#ffffff" opacity="0.5" />
+                      <ellipse
+                        cx="140"
+                        cy="120"
+                        rx="35"
+                        ry="12"
+                        transform="rotate(-35 140 120)"
+                        fill="#ffffff"
+                        opacity="0.6"
+                      />
+                      <ellipse
+                        cx="260"
+                        cy="140"
+                        rx="45"
+                        ry="15"
+                        transform="rotate(35 260 140)"
+                        fill="#ffffff"
+                        opacity="0.5"
+                      />
                       <circle cx="200" cy="210" r="14" fill="#a5f3fc" opacity="0.7" />
                     </svg>
                   </div>
@@ -194,7 +214,8 @@ export function LandingHero({ onOpenApp, onOpenLogin }: LandingHeroProps) {
                   {/* Right sub-text */}
                   <div className="absolute right-0 top-1/2 -translate-y-1/2 max-w-[200px] text-right hidden lg:block">
                     <p className="text-[11px] text-slate-600 leading-relaxed">
-                      Comprehensive digital health solutions empowering patient care, preventive measures, personalized wellness
+                      Comprehensive digital health solutions empowering patient care, preventive
+                      measures, personalized wellness
                     </p>
                   </div>
                 </div>
@@ -222,7 +243,9 @@ export function LandingHero({ onOpenApp, onOpenLogin }: LandingHeroProps) {
                     <HeartPulse className="size-5 stroke-[2.2]" />
                   </div>
                   <div className="text-left">
-                    <p className="text-xs font-bold text-slate-900 leading-tight">Personalized Care</p>
+                    <p className="text-xs font-bold text-slate-900 leading-tight">
+                      Personalized Care
+                    </p>
                     <p className="text-[9px] text-slate-500 line-clamp-1 mt-0.5">
                       Personalized health journeys driven by DRAP safety
                     </p>
@@ -282,7 +305,9 @@ export function LandingHero({ onOpenApp, onOpenLogin }: LandingHeroProps) {
           <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-sm text-center">
             <p className="text-lg font-bold text-slate-900">Full Audit</p>
             <p className="text-xs font-semibold text-slate-500 mt-0.5">DRAP Compliance</p>
-            <p className="text-[10px] text-purple-600 font-medium mt-0.5">Controlled batch ledger</p>
+            <p className="text-[10px] text-purple-600 font-medium mt-0.5">
+              Controlled batch ledger
+            </p>
           </div>
         </div>
       </div>

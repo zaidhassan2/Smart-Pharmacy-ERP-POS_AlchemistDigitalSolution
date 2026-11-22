@@ -3,7 +3,14 @@ import { Plus, RotateCcw, FileText, Printer, Eye, Truck, AlertTriangle } from "l
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import type { SupplierReturn, Supplier, Medicine } from "@/types/pharmacy";
 
@@ -25,7 +32,9 @@ export function SupplierReturnsView({
   const [selectedReturn, setSelectedReturn] = useState<SupplierReturn | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
 
-  const [supplierName, setSupplierName] = useState(suppliers[0]?.name || "NovaCare Pharmaceuticals");
+  const [supplierName, setSupplierName] = useState(
+    suppliers[0]?.name || "NovaCare Pharmaceuticals",
+  );
   const [medicineName, setMedicineName] = useState("Metformin 500mg");
   const [batchNumber, setBatchNumber] = useState("MF22817");
   const [returnQty, setReturnQty] = useState(23);
@@ -62,13 +71,19 @@ export function SupplierReturnsView({
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Distributor Returns & Debit Notes</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Distributor Returns & Debit Notes
+          </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Issue formal vendor debit notes for expired batches, damaged goods, or manufacturer recalls.
+            Issue formal vendor debit notes for expired batches, damaged goods, or manufacturer
+            recalls.
           </p>
         </div>
         {userRole === "admin" && (
-          <Button onClick={() => setIsAddOpen(true)} className="gap-2 rounded-xl bg-brand-blue text-xs font-bold text-white hover:bg-deep-blue shadow-sm">
+          <Button
+            onClick={() => setIsAddOpen(true)}
+            className="gap-2 rounded-xl bg-brand-blue text-xs font-bold text-white hover:bg-deep-blue shadow-sm"
+          >
             <Plus className="size-4" />
             <span>Create Debit Note</span>
           </Button>
@@ -94,20 +109,31 @@ export function SupplierReturnsView({
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {supplierReturns.map((ret) => (
                 <tr key={ret.id} className="hover:bg-slate-50">
-                  <td className="py-3 pl-5 font-mono font-bold text-brand-blue">#{ret.debitNoteNumber}</td>
+                  <td className="py-3 pl-5 font-mono font-bold text-brand-blue">
+                    #{ret.debitNoteNumber}
+                  </td>
                   <td className="py-3 font-semibold text-slate-900">{ret.supplierName}</td>
                   <td className="py-3 text-slate-500">{ret.returnDate}</td>
                   <td className="py-3">
                     <p className="font-bold text-slate-900">{ret.items[0]?.medicineName}</p>
-                    <p className="text-[10px] font-mono text-slate-400">Batch: {ret.items[0]?.batchNumber}</p>
+                    <p className="text-[10px] font-mono text-slate-400">
+                      Batch: {ret.items[0]?.batchNumber}
+                    </p>
                   </td>
-                  <td className="py-3 text-center font-bold text-slate-900">{ret.items[0]?.quantity} units</td>
+                  <td className="py-3 text-center font-bold text-slate-900">
+                    {ret.items[0]?.quantity} units
+                  </td>
                   <td className="py-3">
-                    <Badge variant="outline" className="border-rose-200 bg-rose-50 text-rose-700 font-bold text-[10px]">
+                    <Badge
+                      variant="outline"
+                      className="border-rose-200 bg-rose-50 text-rose-700 font-bold text-[10px]"
+                    >
                       {ret.items[0]?.reason}
                     </Badge>
                   </td>
-                  <td className="py-3 text-right font-extrabold text-slate-900">Rs. {ret.totalAmount.toLocaleString()}</td>
+                  <td className="py-3 text-right font-extrabold text-slate-900">
+                    Rs. {ret.totalAmount.toLocaleString()}
+                  </td>
                   <td className="py-3 text-center">
                     <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 border border-amber-200">
                       {ret.status}
@@ -131,10 +157,15 @@ export function SupplierReturnsView({
       </div>
 
       {/* View Debit Note Dialog */}
-      <Dialog open={selectedReturn !== null} onOpenChange={(open) => !open && setSelectedReturn(null)}>
+      <Dialog
+        open={selectedReturn !== null}
+        onOpenChange={(open) => !open && setSelectedReturn(null)}
+      >
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">Distributor Debit Note #{selectedReturn?.debitNoteNumber}</DialogTitle>
+            <DialogTitle className="text-base font-bold text-slate-900">
+              Distributor Debit Note #{selectedReturn?.debitNoteNumber}
+            </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
               Supplier: {selectedReturn?.supplierName} · Date: {selectedReturn?.returnDate}
             </DialogDescription>
@@ -147,12 +178,30 @@ export function SupplierReturnsView({
                 <p className="text-[10px] text-slate-500">DISTRIBUTOR DEBIT ADJUSTMENT VOUCHER</p>
               </div>
               <div className="space-y-1 py-1">
-                <p><span className="font-bold">Distributor: </span>{selectedReturn.supplierName}</p>
-                <p><span className="font-bold">Item: </span>{selectedReturn.items[0]?.medicineName}</p>
-                <p><span className="font-bold">Batch Reference: </span>{selectedReturn.items[0]?.batchNumber}</p>
-                <p><span className="font-bold">Quantity Returned: </span>{selectedReturn.items[0]?.quantity} units</p>
-                <p><span className="font-bold">Unit Purchase Cost: </span>Rs. {selectedReturn.items[0]?.purchasePrice.toFixed(2)}</p>
-                <p><span className="font-bold">Return Cause: </span>{selectedReturn.items[0]?.reason}</p>
+                <p>
+                  <span className="font-bold">Distributor: </span>
+                  {selectedReturn.supplierName}
+                </p>
+                <p>
+                  <span className="font-bold">Item: </span>
+                  {selectedReturn.items[0]?.medicineName}
+                </p>
+                <p>
+                  <span className="font-bold">Batch Reference: </span>
+                  {selectedReturn.items[0]?.batchNumber}
+                </p>
+                <p>
+                  <span className="font-bold">Quantity Returned: </span>
+                  {selectedReturn.items[0]?.quantity} units
+                </p>
+                <p>
+                  <span className="font-bold">Unit Purchase Cost: </span>Rs.{" "}
+                  {selectedReturn.items[0]?.purchasePrice.toFixed(2)}
+                </p>
+                <p>
+                  <span className="font-bold">Return Cause: </span>
+                  {selectedReturn.items[0]?.reason}
+                </p>
               </div>
               <div className="flex justify-between font-extrabold text-sm border-t pt-2">
                 <span>Total Debit Claim:</span>
@@ -162,7 +211,11 @@ export function SupplierReturnsView({
           )}
 
           <DialogFooter className="gap-2">
-            <Button variant="outline" className="rounded-xl text-xs font-bold" onClick={() => setSelectedReturn(null)}>
+            <Button
+              variant="outline"
+              className="rounded-xl text-xs font-bold"
+              onClick={() => setSelectedReturn(null)}
+            >
               Close
             </Button>
             <Button
@@ -182,8 +235,12 @@ export function SupplierReturnsView({
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">Issue Distributor Debit Note</DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">Return expired or damaged stock for credit adjustment.</DialogDescription>
+            <DialogTitle className="text-base font-bold text-slate-900">
+              Issue Distributor Debit Note
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Return expired or damaged stock for credit adjustment.
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateDebitNote} className="space-y-3 pt-2 text-xs">
             <div>
@@ -247,7 +304,9 @@ export function SupplierReturnsView({
                 <label className="block font-semibold text-slate-700">Return Reason</label>
                 <select
                   value={reason}
-                  onChange={(e) => setReason(e.target.value as any)}
+                  onChange={(e) =>
+                    setReason(e.target.value as SupplierReturn["items"][0]["reason"])
+                  }
                   className="mt-1 h-9 w-full rounded-xl border border-slate-200 bg-white px-2 text-xs font-semibold"
                 >
                   <option value="Expired">Expired in Stock</option>
@@ -259,10 +318,18 @@ export function SupplierReturnsView({
               </div>
             </div>
             <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" className="rounded-xl" onClick={() => setIsAddOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-xl"
+                onClick={() => setIsAddOpen(false)}
+              >
                 Cancel
               </Button>
-              <Button type="submit" className="rounded-xl bg-brand-blue text-white hover:bg-deep-blue font-bold">
+              <Button
+                type="submit"
+                className="rounded-xl bg-brand-blue text-white hover:bg-deep-blue font-bold"
+              >
                 Issue Debit Note
               </Button>
             </DialogFooter>

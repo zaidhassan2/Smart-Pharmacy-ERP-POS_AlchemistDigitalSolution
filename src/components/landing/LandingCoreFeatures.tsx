@@ -21,7 +21,11 @@ export function LandingCoreFeatures({ onOpenApp }: LandingCoreFeaturesProps) {
       title: "1. Smart Medicine Inventory",
       desc: "Comprehensive pharmaceutical master catalogue with generic active formula indexing, dosage forms, manufacturer details, and dynamic reorder thresholds.",
       icon: Boxes,
-      points: ["10 distinct dosage categories", "Barcode scanning & search", "Batch-level stock tracking"],
+      points: [
+        "10 distinct dosage categories",
+        "Barcode scanning & search",
+        "Batch-level stock tracking",
+      ],
       route: "inventory",
     },
     {
@@ -29,7 +33,11 @@ export function LandingCoreFeatures({ onOpenApp }: LandingCoreFeaturesProps) {
       title: "2. Batch & Expiry Management",
       desc: "Granular multi-batch tracking preventing loss from expired stock. Real-time days-to-expiry calculation with automated status transitions.",
       icon: Clock,
-      points: ["FEFO auto-allocation", "Active, expiring & expired states", "Cold chain fridge location tags"],
+      points: [
+        "FEFO auto-allocation",
+        "Active, expiring & expired states",
+        "Cold chain fridge location tags",
+      ],
       route: "batches",
     },
     {
@@ -37,7 +45,11 @@ export function LandingCoreFeatures({ onOpenApp }: LandingCoreFeaturesProps) {
       title: "3. AI Supplier Invoice Processing",
       desc: "Eliminate manual typing. Upload distributor invoice scans (PDF/JPG) to automatically parse batch codes, trade prices, quantities, and MRPs.",
       icon: ScanLine,
-      points: ["Simulated OCR extraction", "Purchase order reconciliation", "One-click stock inward"],
+      points: [
+        "Simulated OCR extraction",
+        "Purchase order reconciliation",
+        "One-click stock inward",
+      ],
       route: "ai-invoice",
     },
     {
@@ -45,7 +57,11 @@ export function LandingCoreFeatures({ onOpenApp }: LandingCoreFeaturesProps) {
       title: "4. Purchase Order Management",
       desc: "Declarative procurement workflow connecting suppliers, itemized requests, partial receipts, and accounts payable balances.",
       icon: Truck,
-      points: ["Draft, ordered & received states", "Outstanding distributor balances", "Delivery date tracking"],
+      points: [
+        "Draft, ordered & received states",
+        "Outstanding distributor balances",
+        "Delivery date tracking",
+      ],
       route: "purchase-orders",
     },
     {
@@ -61,7 +77,11 @@ export function LandingCoreFeatures({ onOpenApp }: LandingCoreFeaturesProps) {
       title: "6. Customer & Supplier Returns",
       desc: "Full return lifecycle tracking for customer invoice refunds as well as supplier distributor debit notes with verifiable audit trails.",
       icon: RotateCcw,
-      points: ["Eligible return qty validation", "Printable debit notes", "Defective & recall handling"],
+      points: [
+        "Eligible return qty validation",
+        "Printable debit notes",
+        "Defective & recall handling",
+      ],
       route: "customer-returns",
     },
     {
@@ -93,7 +113,8 @@ export function LandingCoreFeatures({ onOpenApp }: LandingCoreFeaturesProps) {
             Designed for Compliance, Speed, and Zero Stock Leakage
           </h2>
           <p className="mt-3 text-base text-slate-600 sm:text-lg">
-            Eight essential pillars ensuring clinical pharmacy standards, faster counter transactions, and airtight audit compliance.
+            Eight essential pillars ensuring clinical pharmacy standards, faster counter
+            transactions, and airtight audit compliance.
           </p>
         </div>
 
@@ -113,15 +134,16 @@ export function LandingCoreFeatures({ onOpenApp }: LandingCoreFeaturesProps) {
                   <h3 className="mt-4 text-base font-bold text-slate-900 group-hover:text-brand-blue transition-colors">
                     {feat.title}
                   </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                    {feat.desc}
-                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600">{feat.desc}</p>
                 </div>
 
                 <div className="mt-5 border-t border-slate-200/60 pt-3.5">
                   <ul className="space-y-1.5">
                     {feat.points.map((pt, idx) => (
-                      <li key={idx} className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+                      <li
+                        key={idx}
+                        className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600"
+                      >
                         <CheckCircle2 className="size-3 text-emerald-500 shrink-0" />
                         <span>{pt}</span>
                       </li>

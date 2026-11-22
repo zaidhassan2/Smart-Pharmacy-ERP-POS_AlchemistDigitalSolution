@@ -81,21 +81,23 @@
   --color-sidebar-ring: var(--sidebar-ring);
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --shadow-soft: var(--elevation-soft);
-  --shadow-card: 0 1px 3px 0 oklch(0.322 0.054 244.6 / 0.03), 0 4px 12px -2px oklch(0.322 0.054 244.6 / 0.04);
-  --shadow-card-hover: 0 4px 8px -1px oklch(0.322 0.054 244.6 / 0.05), 0 12px 24px -4px oklch(0.322 0.054 244.6 / 0.08);
+  --shadow-card:
+    0 1px 3px 0 oklch(0.322 0.054 244.6 / 0.03), 0 4px 12px -2px oklch(0.322 0.054 244.6 / 0.04);
+  --shadow-card-hover:
+    0 4px 8px -1px oklch(0.322 0.054 244.6 / 0.05), 0 12px 24px -4px oklch(0.322 0.054 244.6 / 0.08);
 }
 
 :root {
   --radius: 0.5rem;
-  --brand-blue: oklch(0.570 0.131 241.2);
-  --deep-blue: oklch(0.443 0.100 240.8);
-  --sky-soft: oklch(0.967 0.018 240.0);
+  --brand-blue: oklch(0.57 0.131 241.2);
+  --deep-blue: oklch(0.443 0.1 240.8);
+  --sky-soft: oklch(0.967 0.018 240);
   --cyan-bright: oklch(0.769 0.118 220.3);
   --mint-soft: oklch(0.962 0.019 176.4);
-  --success: oklch(0.640 0.128 164.1);
-  --warning: oklch(0.781 0.141 65.0);
+  --success: oklch(0.64 0.128 164.1);
+  --warning: oklch(0.781 0.141 65);
   --danger: oklch(0.653 0.168 18.2);
-  --line: oklch(0.940 0.015 235.4);
+  --line: oklch(0.94 0.015 235.4);
   --text-muted: oklch(0.613 0.038 244.5);
   --elevation-soft: 0 2px 10px oklch(0.322 0.054 244.6 / 0.04);
   --background: oklch(0.983 0.006 239.8);
@@ -191,16 +193,32 @@
 
 .dashboard-welcome {
   background:
-    radial-gradient(ellipse 45% 80% at 92% 50%, color-mix(in oklab, var(--cyan-bright) 16%, transparent), transparent 70%),
-    radial-gradient(ellipse 35% 60% at 75% 20%, color-mix(in oklab, var(--brand-blue) 12%, transparent), transparent 60%),
-    linear-gradient(130deg, color-mix(in oklab, var(--sky-soft) 92%, white) 0%, oklch(0.995 0.003 240) 52%, color-mix(in oklab, var(--card) 95%, var(--sky-soft)) 100%);
+    radial-gradient(
+      ellipse 45% 80% at 92% 50%,
+      color-mix(in oklab, var(--cyan-bright) 16%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 35% 60% at 75% 20%,
+      color-mix(in oklab, var(--brand-blue) 12%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(
+      130deg,
+      color-mix(in oklab, var(--sky-soft) 92%, white) 0%,
+      oklch(0.995 0.003 240) 52%,
+      color-mix(in oklab, var(--card) 95%, var(--sky-soft)) 100%
+    );
 }
 
 .dashboard-welcome::before {
   content: "";
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(color-mix(in oklab, var(--brand-blue) 14%, transparent) 1px, transparent 1px);
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--brand-blue) 14%, transparent) 1px,
+    transparent 1px
+  );
   background-size: 24px 24px;
   opacity: 0.35;
   pointer-events: none;
@@ -214,8 +232,17 @@
   width: min(50%, 36rem);
   height: 120%;
   background:
-    radial-gradient(circle at 60% 60%, color-mix(in oklab, var(--cyan-bright) 18%, transparent) 0%, transparent 55%),
-    linear-gradient(135deg, color-mix(in oklab, var(--brand-blue) 10%, transparent) 20%, color-mix(in oklab, var(--cyan-bright) 14%, transparent) 55%, transparent 75%);
+    radial-gradient(
+      circle at 60% 60%,
+      color-mix(in oklab, var(--cyan-bright) 18%, transparent) 0%,
+      transparent 55%
+    ),
+    linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--brand-blue) 10%, transparent) 20%,
+      color-mix(in oklab, var(--cyan-bright) 14%, transparent) 55%,
+      transparent 75%
+    );
   border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
   filter: blur(28px);
   content: "";
@@ -233,8 +260,13 @@
 }
 
 @keyframes float-slow {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-12px); }
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
 }
 .animate-float-slow {
   animation: float-slow 6s ease-in-out infinite;

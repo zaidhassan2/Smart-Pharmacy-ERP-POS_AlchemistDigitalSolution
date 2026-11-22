@@ -181,14 +181,12 @@ export function InventoryView({
     <div className="space-y-6">
       {/* Page Title & Actions */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Medicine Inventory</h1>
-          <p className="mt-1 text-xs text-slate-500">
-            Master pharmaceutical catalogue, batch associations, pricing, and stock thresholds.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Medicine Inventory</h1>
         {userRole === "admin" && (
-          <Button onClick={handleOpenAdd} className="gap-2 rounded-xl bg-brand-blue text-xs font-bold text-white hover:bg-deep-blue shadow-sm">
+          <Button
+            onClick={handleOpenAdd}
+            className="gap-2 rounded-xl bg-brand-blue text-xs font-bold text-white hover:bg-deep-blue shadow-sm"
+          >
             <Plus className="size-4" />
             <span>Add Medicine</span>
           </Button>
@@ -265,8 +263,13 @@ export function InventoryView({
                 filteredMedicines.map((med) => (
                   <tr key={med.id} className="transition-colors hover:bg-sky-soft/30">
                     <td className="py-3 pl-5">
-                      <div className="font-bold text-slate-900">{med.name} <span className="font-normal text-slate-500">({med.dosage})</span></div>
-                      <div className="text-[11px] text-slate-500 truncate max-w-xs">{med.genericFormula}</div>
+                      <div className="font-bold text-slate-900">
+                        {med.name}{" "}
+                        <span className="font-normal text-slate-500">({med.dosage})</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate max-w-xs">
+                        {med.genericFormula}
+                      </div>
                     </td>
                     <td className="py-3">
                       <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
@@ -277,15 +280,21 @@ export function InventoryView({
                     <td className="py-3 font-mono text-[11px] text-slate-500">{med.barcode}</td>
                     <td className="py-3 text-right">
                       <span className="font-bold text-slate-900">{med.totalStock} units</span>
-                      <span className="block text-[10px] text-slate-400">Min: {med.minThreshold}</span>
+                      <span className="block text-[10px] text-slate-400">
+                        Min: {med.minThreshold}
+                      </span>
                     </td>
                     <td className="py-3 text-center">
                       <span className="rounded-full bg-sky-soft px-2 py-0.5 text-[10px] font-bold text-brand-blue">
                         {med.batches.length} {med.batches.length === 1 ? "Batch" : "Batches"}
                       </span>
                     </td>
-                    <td className="py-3 text-right font-medium">Rs. {med.purchasePrice.toFixed(2)}</td>
-                    <td className="py-3 text-right font-bold text-slate-900">Rs. {med.mrp.toFixed(2)}</td>
+                    <td className="py-3 text-right font-medium">
+                      Rs. {med.purchasePrice.toFixed(2)}
+                    </td>
+                    <td className="py-3 text-right font-bold text-slate-900">
+                      Rs. {med.mrp.toFixed(2)}
+                    </td>
                     <td className="py-3 text-center">
                       <Badge
                         variant="outline"
@@ -293,8 +302,8 @@ export function InventoryView({
                           med.status === "In Stock"
                             ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                             : med.status === "Low Stock"
-                            ? "border-amber-200 bg-amber-50 text-amber-700"
-                            : "border-rose-200 bg-rose-50 text-rose-700"
+                              ? "border-amber-200 bg-amber-50 text-amber-700"
+                              : "border-rose-200 bg-rose-50 text-rose-700"
                         }
                       >
                         {med.status}
@@ -351,13 +360,18 @@ export function InventoryView({
           </table>
         </div>
         <div className="flex items-center justify-between border-t border-slate-200/80 px-5 py-3 text-xs text-slate-500">
-          <span>Showing {filteredMedicines.length} of {medicines.length} medicines</span>
+          <span>
+            Showing {filteredMedicines.length} of {medicines.length} medicines
+          </span>
           <span>FEFO batch assignment enabled</span>
         </div>
       </div>
 
       {/* Details Dialog */}
-      <Dialog open={selectedMed !== null && !isEditOpen && !isDeleteOpen} onOpenChange={(open) => !open && setSelectedMed(null)}>
+      <Dialog
+        open={selectedMed !== null && !isEditOpen && !isDeleteOpen}
+        onOpenChange={(open) => !open && setSelectedMed(null)}
+      >
         <DialogContent className="max-w-xl rounded-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center justify-between text-base font-bold text-slate-900">
@@ -367,7 +381,8 @@ export function InventoryView({
               </Badge>
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Active Formula: {selectedMed?.genericFormula} · Manufacturer: {selectedMed?.manufacturer}
+              Active Formula: {selectedMed?.genericFormula} · Manufacturer:{" "}
+              {selectedMed?.manufacturer}
             </DialogDescription>
           </DialogHeader>
 
@@ -375,23 +390,33 @@ export function InventoryView({
             <div className="space-y-4 py-2 text-xs">
               <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3">
                 <div>
-                  <span className="text-[10px] text-slate-400 uppercase font-bold">Total Stock</span>
+                  <span className="text-[10px] text-slate-400 uppercase font-bold">
+                    Total Stock
+                  </span>
                   <p className="text-sm font-bold text-slate-900">{selectedMed.totalStock} units</p>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-400 uppercase font-bold">Trade Price</span>
-                  <p className="text-sm font-bold text-slate-900">Rs. {selectedMed.purchasePrice.toFixed(2)}</p>
+                  <span className="text-[10px] text-slate-400 uppercase font-bold">
+                    Trade Price
+                  </span>
+                  <p className="text-sm font-bold text-slate-900">
+                    Rs. {selectedMed.purchasePrice.toFixed(2)}
+                  </p>
                 </div>
                 <div>
                   <span className="text-[10px] text-slate-400 uppercase font-bold">Retail MRP</span>
-                  <p className="text-sm font-bold text-emerald-700">Rs. {selectedMed.mrp.toFixed(2)}</p>
+                  <p className="text-sm font-bold text-emerald-700">
+                    Rs. {selectedMed.mrp.toFixed(2)}
+                  </p>
                 </div>
               </div>
 
               <div>
                 <h4 className="font-bold text-slate-900 mb-2 flex items-center justify-between">
                   <span>Batch-wise Inventory & Expiry Schedule</span>
-                  <span className="text-[10px] font-normal text-slate-500">FEFO Dispatch Order</span>
+                  <span className="text-[10px] font-normal text-slate-500">
+                    FEFO Dispatch Order
+                  </span>
                 </h4>
                 <div className="overflow-hidden rounded-xl border border-slate-200">
                   <table className="w-full text-left text-xs">
@@ -407,18 +432,22 @@ export function InventoryView({
                     <tbody className="divide-y divide-slate-100">
                       {selectedMed.batches.map((batch) => (
                         <tr key={batch.batchNumber}>
-                          <td className="p-2 font-mono font-bold text-slate-900">{batch.batchNumber}</td>
+                          <td className="p-2 font-mono font-bold text-slate-900">
+                            {batch.batchNumber}
+                          </td>
                           <td className="p-2 text-slate-600">{batch.supplier}</td>
                           <td className="p-2">{batch.expiryDate}</td>
-                          <td className="p-2 text-right font-bold text-slate-900">{batch.availableQty}</td>
+                          <td className="p-2 text-right font-bold text-slate-900">
+                            {batch.availableQty}
+                          </td>
                           <td className="p-2 text-center">
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                                 batch.status === "Active"
                                   ? "bg-emerald-50 text-emerald-700"
                                   : batch.status === "Expiring Soon"
-                                  ? "bg-amber-50 text-amber-700"
-                                  : "bg-rose-50 text-rose-700"
+                                    ? "bg-amber-50 text-amber-700"
+                                    : "bg-rose-50 text-rose-700"
                               }`}
                             >
                               {batch.status}
@@ -445,8 +474,12 @@ export function InventoryView({
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">Add New Medicine</DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">Register a new product in the pharmacy catalogue.</DialogDescription>
+            <DialogTitle className="text-base font-bold text-slate-900">
+              Add New Medicine
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Register a new product in the pharmacy catalogue.
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmitAdd} className="space-y-3 pt-2 text-xs">
             <div>
@@ -473,7 +506,9 @@ export function InventoryView({
                 <label className="block font-semibold text-slate-700">Dosage Form</label>
                 <select
                   value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value as MedicineCategory })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, category: e.target.value as MedicineCategory })
+                  }
                   className="mt-1 h-9 w-full rounded-xl border border-slate-200 bg-white px-2 text-xs"
                 >
                   <option value="Tablets">Tablets</option>
@@ -514,7 +549,9 @@ export function InventoryView({
                   type="number"
                   step="0.1"
                   value={formData.purchasePrice}
-                  onChange={(e) => setFormData({ ...formData, purchasePrice: Number(e.target.value) })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, purchasePrice: Number(e.target.value) })
+                  }
                   className="mt-1 h-9 rounded-xl"
                 />
               </div>
@@ -533,16 +570,26 @@ export function InventoryView({
                 <Input
                   type="number"
                   value={formData.minThreshold}
-                  onChange={(e) => setFormData({ ...formData, minThreshold: Number(e.target.value) })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, minThreshold: Number(e.target.value) })
+                  }
                   className="mt-1 h-9 rounded-xl"
                 />
               </div>
             </div>
             <DialogFooter className="pt-3">
-              <Button type="button" variant="outline" className="rounded-xl" onClick={() => setIsAddOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-xl"
+                onClick={() => setIsAddOpen(false)}
+              >
                 Cancel
               </Button>
-              <Button type="submit" className="rounded-xl bg-brand-blue text-white hover:bg-deep-blue">
+              <Button
+                type="submit"
+                className="rounded-xl bg-brand-blue text-white hover:bg-deep-blue"
+              >
                 Save Medicine
               </Button>
             </DialogFooter>
@@ -554,9 +601,12 @@ export function InventoryView({
       <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
         <DialogContent className="max-w-sm rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-rose-600">Delete Medicine?</DialogTitle>
+            <DialogTitle className="text-base font-bold text-rose-600">
+              Delete Medicine?
+            </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Are you sure you want to remove <strong className="text-slate-900">{selectedMed?.name}</strong> from active catalogue?
+              Are you sure you want to remove{" "}
+              <strong className="text-slate-900">{selectedMed?.name}</strong> from active catalogue?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="pt-2">

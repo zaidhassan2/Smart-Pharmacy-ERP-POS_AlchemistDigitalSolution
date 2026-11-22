@@ -4,37 +4,44 @@ export function LandingBenefits() {
   const benefits = [
     {
       title: "Organized Pharmacy Operations",
-      description: "Unifies multi-rack inventory, distributor purchasing, sales counters, and batch compliance into a single structured workflow.",
+      description:
+        "Unifies multi-rack inventory, distributor purchasing, sales counters, and batch compliance into a single structured workflow.",
       icon: ShieldCheck,
     },
     {
       title: "Better Inventory Visibility",
-      description: "Real-time stock balances across all 10 categories with clear reorder thresholds and low-stock alerts before stockouts occur.",
+      description:
+        "Real-time stock balances across all 10 categories with clear reorder thresholds and low-stock alerts before stockouts occur.",
       icon: Eye,
     },
     {
       title: "Reduced Manual Data Entry",
-      description: "Simulated AI scanning extracts batch codes, quantities, and trade pricing directly from distributor invoices without typing errors.",
+      description:
+        "Simulated AI scanning extracts batch codes, quantities, and trade pricing directly from distributor invoices without typing errors.",
       icon: Sparkles,
     },
     {
       title: "Easier Procurement Tracking",
-      description: "Follow purchase orders from initial supplier request through partial shipment deliveries, invoice verification, and stock entry.",
+      description:
+        "Follow purchase orders from initial supplier request through partial shipment deliveries, invoice verification, and stock entry.",
       icon: Truck,
     },
     {
       title: "Improved Expiry Monitoring",
-      description: "Automatic days-to-expiry calculations, 7 to 90-day lead warnings, and quarantine protection to prevent dispensing expired stock.",
+      description:
+        "Automatic days-to-expiry calculations, 7 to 90-day lead warnings, and quarantine protection to prevent dispensing expired stock.",
       icon: Clock3,
     },
     {
       title: "Faster Billing Workflows",
-      description: "Two-panel retail POS with instant medicine search, automated FEFO batch assignment, and thermal receipt printing.",
+      description:
+        "Two-panel retail POS with instant medicine search, automated FEFO batch assignment, and thermal receipt printing.",
       icon: Zap,
     },
     {
       title: "Clear Financial Reporting",
-      description: "Transparent revenue ledgers, Cost of Goods Sold (COGS), gross margin calculations, and inventory valuation at purchase vs retail MRP.",
+      description:
+        "Transparent revenue ledgers, Cost of Goods Sold (COGS), gross margin calculations, and inventory valuation at purchase vs retail MRP.",
       icon: BarChart3,
     },
   ];
@@ -50,7 +57,8 @@ export function LandingBenefits() {
             Why Leading Retail and Clinical Pharmacies Choose MediFlow
           </h2>
           <p className="mt-3 text-base text-slate-600 sm:text-lg">
-            Practical operational enhancements built to save pharmacist hours, prevent expired stock losses, and ensure regulatory compliance.
+            Practical operational enhancements built to save pharmacist hours, prevent expired stock
+            losses, and ensure regulatory compliance.
           </p>
         </div>
 

@@ -1,4 +1,13 @@
-import { ShoppingCart, Search, Receipt, ArrowRight, ShieldCheck, Check, Plus, Tag } from "lucide-react";
+import {
+  ShoppingCart,
+  Search,
+  Receipt,
+  ArrowRight,
+  ShieldCheck,
+  Check,
+  Plus,
+  Tag,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface LandingPOSShowcaseProps {
@@ -17,7 +26,8 @@ export function LandingPOSShowcase({ onOpenApp }: LandingPOSShowcaseProps) {
             FEFO-Enforced Point of Sale Interface
           </h2>
           <p className="mt-3 text-base text-slate-600 sm:text-lg">
-            Guarantees that your pharmacy staff dispenses earliest-expiry valid batches first, while preventing accidental sale of expired stock.
+            Guarantees that your pharmacy staff dispenses earliest-expiry valid batches first, while
+            preventing accidental sale of expired stock.
           </p>
         </div>
 
@@ -30,8 +40,12 @@ export function LandingPOSShowcase({ onOpenApp }: LandingPOSShowcaseProps) {
                 POS
               </span>
               <div>
-                <p className="text-xs font-bold text-slate-900">Counter #01 · Fast Dispensing Terminal</p>
-                <p className="text-[10px] text-slate-500">Cashier: S. Khan · Patient: Walk-in / Ayesha Malik</p>
+                <p className="text-xs font-bold text-slate-900">
+                  Counter #01 · Fast Dispensing Terminal
+                </p>
+                <p className="text-[10px] text-slate-500">
+                  Cashier: S. Khan · Patient: Walk-in / Ayesha Malik
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -66,9 +80,13 @@ export function LandingPOSShowcase({ onOpenApp }: LandingPOSShowcaseProps) {
               <div className="rounded-xl border border-brand-blue/30 bg-sky-50/50 p-4">
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="rounded bg-brand-blue/10 px-2 py-0.5 text-[10px] font-bold text-brand-blue uppercase">Tablets · GSK</span>
+                    <span className="rounded bg-brand-blue/10 px-2 py-0.5 text-[10px] font-bold text-brand-blue uppercase">
+                      Tablets · GSK
+                    </span>
                     <h4 className="mt-1 text-sm font-bold text-slate-900">Panadol Extra 500mg</h4>
-                    <p className="text-[11px] text-slate-500">Paracetamol 500mg + Caffeine 65mg · Total 840 in stock</p>
+                    <p className="text-[11px] text-slate-500">
+                      Paracetamol 500mg + Caffeine 65mg · Total 840 in stock
+                    </p>
                   </div>
                   <span className="text-sm font-bold text-slate-900">Rs. 30.00 / pack</span>
                 </div>
@@ -76,10 +94,16 @@ export function LandingPOSShowcase({ onOpenApp }: LandingPOSShowcaseProps) {
                 {/* Batch Allocation Pill (FEFO Rule Demonstration) */}
                 <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50/80 p-2.5 flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="flex size-5 items-center justify-center rounded-full bg-emerald-600 text-white text-[10px] font-bold">✓</span>
+                    <span className="flex size-5 items-center justify-center rounded-full bg-emerald-600 text-white text-[10px] font-bold">
+                      ✓
+                    </span>
                     <div>
-                      <p className="font-bold text-emerald-900">Auto-Selected Batch: MF24115 (FEFO)</p>
-                      <p className="text-[10px] text-emerald-700">Expires: 10 Oct 2027 · Available: 360 units</p>
+                      <p className="font-bold text-emerald-900">
+                        Auto-Selected Batch: MF24115 (FEFO)
+                      </p>
+                      <p className="text-[10px] text-emerald-700">
+                        Expires: 10 Oct 2027 · Available: 360 units
+                      </p>
                     </div>
                   </div>
                   <span className="text-[10px] font-semibold text-emerald-800">Earliest Valid</span>
@@ -89,13 +113,19 @@ export function LandingPOSShowcase({ onOpenApp }: LandingPOSShowcaseProps) {
               {/* Second item preview */}
               <div className="mt-3 rounded-xl border border-slate-200 p-3.5 flex items-center justify-between">
                 <div>
-                  <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 uppercase">Capsules · Getz</span>
+                  <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 uppercase">
+                    Capsules · Getz
+                  </span>
                   <h4 className="mt-1 text-xs font-bold text-slate-900">Risek 40mg Capsules</h4>
                   <p className="text-[10px] text-slate-500">Batch MF24188 (Exp: 18 Jan 2028)</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-xs font-bold text-slate-900">Rs. 180.00</span>
-                  <Button size="sm" variant="outline" className="h-7 text-xs font-semibold text-brand-blue">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs font-semibold text-brand-blue"
+                  >
                     <Plus className="size-3 mr-1" /> Add
                   </Button>
                 </div>
@@ -110,7 +140,9 @@ export function LandingPOSShowcase({ onOpenApp }: LandingPOSShowcaseProps) {
                     <ShoppingCart className="size-4 text-emerald-600" />
                     <span>Current Cart (3 items)</span>
                   </span>
-                  <span className="text-[11px] font-semibold text-brand-blue">Invoice: INV-10483</span>
+                  <span className="text-[11px] font-semibold text-brand-blue">
+                    Invoice: INV-10483
+                  </span>
                 </div>
 
                 <div className="divide-y divide-slate-200/70 pt-2 space-y-2">

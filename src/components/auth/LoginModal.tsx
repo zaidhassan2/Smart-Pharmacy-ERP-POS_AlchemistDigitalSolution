@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BrandLogo } from "@/components/common/BrandLogo";
 import {
   Shield,
   UserCheck,
@@ -63,9 +64,7 @@ export function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
         <div className="relative bg-gradient-to-br from-slate-900 via-deep-blue to-brand-blue px-6 pt-7 pb-6 text-white">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="flex size-9 items-center justify-center rounded-xl bg-white/10 backdrop-blur-md text-white border border-white/20">
-                <Store className="size-5" />
-              </div>
+              <BrandLogo size="sm" iconOnly theme="dark" />
               <div>
                 <h3 className="text-base font-bold tracking-tight text-white">MediFlow ERP</h3>
                 <p className="text-[11px] text-cyan-200">Staff Authentication Portal</p>
@@ -77,13 +76,18 @@ export function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
           </div>
 
           <p className="mt-3 text-xs text-slate-300 leading-relaxed">
-            Select your assigned role portal to access clinical inventory, procurement, or counter billing.
+            Select your assigned role portal to access clinical inventory, procurement, or counter
+            billing.
           </p>
         </div>
 
         {/* Dual Login Tabs */}
         <div className="p-6">
-          <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as Role)} className="w-full">
+          <Tabs
+            value={activeTab}
+            onValueChange={(val) => setActiveTab(val as Role)}
+            className="w-full"
+          >
             <TabsList className="grid w-full grid-cols-2 rounded-2xl bg-slate-100 p-1">
               <TabsTrigger
                 value="admin"
@@ -126,7 +130,9 @@ export function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
 
               <form onSubmit={handleAdminSubmit} className="space-y-3">
                 <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">DRAP Pharmacy License</Label>
+                  <Label className="text-xs font-semibold text-slate-700">
+                    DRAP Pharmacy License
+                  </Label>
                   <div className="relative">
                     <Building2 className="absolute left-3 top-2.5 size-4 text-slate-400" />
                     <Input
@@ -139,7 +145,9 @@ export function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
                 </div>
 
                 <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">Administrator Email / ID</Label>
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Administrator Email / ID
+                  </Label>
                   <div className="relative">
                     <UserCheck className="absolute left-3 top-2.5 size-4 text-slate-400" />
                     <Input
@@ -175,7 +183,7 @@ export function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
                 </Button>
               </form>
 
-              {/* 1-Click Quick Demo Sign-In */}
+              {/* 1-Click Quick Sign-In */}
               <div className="pt-2 text-center">
                 <button
                   type="button"
@@ -183,7 +191,7 @@ export function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
                   className="text-[11px] font-semibold text-brand-blue hover:underline inline-flex items-center gap-1"
                 >
                   <Sparkles className="size-3" />
-                  <span>One-Click Instant Admin Sign-In (Demo)</span>
+                  <span>Quick Sign-In as Admin</span>
                 </button>
               </div>
             </TabsContent>
@@ -198,7 +206,9 @@ export function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
                     </span>
                     <div>
                       <p className="text-xs font-bold text-slate-900">Bilal Ahmed</p>
-                      <p className="text-[10px] text-slate-500">Sales Counter Operator · Terminal #1</p>
+                      <p className="text-[10px] text-slate-500">
+                        Sales Counter Operator · Terminal #1
+                      </p>
                     </div>
                   </div>
                   <span className="rounded-md bg-white px-2 py-0.5 text-[9px] font-bold text-emerald-700 border border-emerald-200">
@@ -222,7 +232,9 @@ export function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
                 </div>
 
                 <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">Cashier Username / Badge ID</Label>
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Cashier Username / Badge ID
+                  </Label>
                   <div className="relative">
                     <UserCheck className="absolute left-3 top-2.5 size-4 text-slate-400" />
                     <Input
@@ -235,7 +247,9 @@ export function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
                 </div>
 
                 <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">4-Digit Terminal PIN</Label>
+                  <Label className="text-xs font-semibold text-slate-700">
+                    4-Digit Terminal PIN
+                  </Label>
                   <div className="relative">
                     <KeyRound className="absolute left-3 top-2.5 size-4 text-slate-400" />
                     <Input
@@ -258,7 +272,7 @@ export function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
                 </Button>
               </form>
 
-              {/* 1-Click Quick Demo Sign-In */}
+              {/* 1-Click Quick Sign-In */}
               <div className="pt-2 text-center">
                 <button
                   type="button"
@@ -266,7 +280,7 @@ export function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
                   className="text-[11px] font-semibold text-emerald-700 hover:underline inline-flex items-center gap-1"
                 >
                   <Sparkles className="size-3" />
-                  <span>One-Click Instant Cashier Sign-In (Demo)</span>
+                  <span>Quick Sign-In as Cashier</span>
                 </button>
               </div>
             </TabsContent>
