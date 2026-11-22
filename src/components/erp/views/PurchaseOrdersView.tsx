@@ -22,19 +22,39 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import type { PurchaseOrder, Supplier, PurchaseOrderStatus } from "@/types/pharmacy";
+import type { Medicine, PurchaseOrder, Supplier, PurchaseOrderStatus } from "@/types/pharmacy";
+
+interface PurchaseOrderLineInput {
+  medicineId: string;
+  orderedQty: number;
+  unitPrice: number;
+}
 
 interface PurchaseOrdersViewProps {
   purchaseOrders: PurchaseOrder[];
   suppliers: Supplier[];
+  medicines?: Medicine[];
   onAddPo: (po: PurchaseOrder) => void;
+  onCreatePo?: (payload: {
+    supplierId: string;
+    expectedDeliveryDate?: string;
+    notes?: string;
+    submit: boolean;
+    items: PurchaseOrderLineInput[];
+  }) => Promise<PurchaseOrder | null>;
+  onReceivePo?: (id: string, payload: Record<string, unknown>) => Promise<boolean>;
+  onCompletePo?: (id: string) => Promise<boolean>;
   userRole: "admin" | "cashier";
 }
 
 export function PurchaseOrdersView({
   purchaseOrders,
   suppliers,
+  medicines = [],
   onAddPo,
+  onCreatePo,
+  onReceivePo,
+  onCompletePo,
   userRole,
 }: PurchaseOrdersViewProps) {
   const [selectedPo, setSelectedPo] = useState<PurchaseOrder | null>(null);
@@ -42,10 +62,75 @@ export function PurchaseOrdersView({
   const [supplierId, setSupplierId] = useState(suppliers[0]?.id || "");
   const [expectedDate, setExpectedDate] = useState("2026-11-28");
   const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [lines, setLines] = useState<PurchaseOrderLineInput[]>(() =>
+    medicines[0]
+      ? [
+          {
+            medicineId: medicines[0].id,
+            orderedQty: 100,
+            unitPrice: medicines[0].purchasePrice,
+          },
+        ]
+      : [],
+  );
 
-  const handleCreatePo = (e: React.FormEvent) => {
+  const [receiptPo, setReceiptPo] = useState<PurchaseOrder | null>(null);
+  const [receiptLines, setReceiptLines] = useState<
+    Array<{
+      purchaseOrderItemId: string;
+      quantity: number;
+      batchNumber: string;
+      expiryDate: string;
+      purchasePrice: number;
+      mrp: number;
+    }>
+  >([]);
+
+  const updateLine = (index: number, patch: Partial<PurchaseOrderLineInput>) => {
+    setLines((current) =>
+      current.map((line, lineIndex) => (lineIndex === index ? { ...line, ...patch } : line)),
+    );
+  };
+
+  const handleCreatePo = async (e: React.FormEvent) => {
     e.preventDefault();
     const sup = suppliers.find((s) => s.id === supplierId) || suppliers[0];
+    if (!sup) {
+      toast.error("Register a supplier before creating a purchase order.");
+      return;
+    }
+    const validLines = lines.filter((line) => line.medicineId && line.orderedQty > 0);
+    if (validLines.length === 0) {
+      toast.error("Add at least one medicine line.");
+      return;
+    }
+
+    if (onCreatePo) {
+      setSubmitting(true);
+      try {
+        const created = await onCreatePo({
+          supplierId: sup.id,
+          expectedDeliveryDate: expectedDate || undefined,
+          notes: notes || undefined,
+          submit: true,
+          items: validLines,
+        });
+        if (created) {
+          toast.success(`Purchase order ${created.poNumber} generated for ${sup.name}.`);
+          setIsAddOpen(false);
+          setNotes("");
+        }
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    const totalAmount = validLines.reduce(
+      (sum, line) => sum + line.orderedQty * line.unitPrice,
+      0,
+    );
     const newPo: PurchaseOrder = {
       id: `po-${Date.now()}`,
       poNumber: `PO-2026-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -53,33 +138,60 @@ export function PurchaseOrdersView({
       supplierName: sup.name,
       orderDate: "Today",
       expectedDelivery: expectedDate,
-      totalAmount: 48500,
+      totalAmount,
       status: "Ordered",
-      items: [
-        {
-          medicineId: "med-1",
-          medicineName: "Panadol Extra 500mg",
-          category: "Tablets",
-          orderedQty: 500,
+      items: validLines.map((line) => {
+        const medicine = medicines.find((entry) => entry.id === line.medicineId);
+        return {
+          medicineId: line.medicineId,
+          medicineName: medicine?.name ?? "Medicine",
+          category: medicine?.category ?? "Tablets",
+          orderedQty: line.orderedQty,
           receivedQty: 0,
-          unitPrice: 24.5,
-          totalPrice: 12250,
-        },
-        {
-          medicineId: "med-2",
-          medicineName: "Augmentin 625mg",
-          category: "Tablets",
-          orderedQty: 150,
-          receivedQty: 0,
-          unitPrice: 180.0,
-          totalPrice: 27000,
-        },
-      ],
+          unitPrice: line.unitPrice,
+          totalPrice: line.orderedQty * line.unitPrice,
+        };
+      }),
       notes: notes || "Restock order created from procurement dashboard.",
     };
     onAddPo(newPo);
     toast.success(`Purchase order ${newPo.poNumber} generated and dispatched to ${sup.name}.`);
     setIsAddOpen(false);
+  };
+
+  const openReceipt = (po: PurchaseOrder) => {
+    const pending = (po.items as Array<PurchaseOrder["items"][number] & { id?: string; outstandingQty?: number }>)
+      .filter((item) => (item.outstandingQty ?? item.orderedQty - item.receivedQty) > 0);
+    setReceiptLines(
+      pending.map((item) => ({
+        purchaseOrderItemId: item.id ?? "",
+        quantity: item.outstandingQty ?? item.orderedQty - item.receivedQty,
+        batchNumber: `RCV-${item.medicineId.slice(0, 6)}`,
+        expiryDate: "2029-12-31",
+        purchasePrice: item.unitPrice,
+        mrp: Math.round(item.unitPrice * 1.4 * 100) / 100,
+      })),
+    );
+    setReceiptPo(po);
+  };
+
+  const handleReceive = async () => {
+    if (!receiptPo || !onReceivePo) return;
+    const items = receiptLines.filter((line) => line.quantity > 0);
+    if (items.length === 0) {
+      toast.error("Enter at least one received quantity.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const ok = await onReceivePo(receiptPo.id, { items });
+      if (ok) {
+        setReceiptPo(null);
+        setSelectedPo(null);
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const statusBadge = (status: PurchaseOrderStatus) => {
@@ -270,9 +382,166 @@ export function PurchaseOrdersView({
             </div>
           )}
 
-          <DialogFooter>
+          <DialogFooter className="gap-2">
             <Button variant="outline" className="rounded-xl" onClick={() => setSelectedPo(null)}>
               Close
+            </Button>
+            {selectedPo &&
+              onCompletePo &&
+              ["Partially Received", "Received"].includes(selectedPo.status) && (
+                <Button
+                  className="rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500"
+                  onClick={async () => {
+                    setSubmitting(true);
+                    try {
+                      const ok = await onCompletePo(selectedPo.id);
+                      if (ok) setSelectedPo(null);
+                    } finally {
+                      setSubmitting(false);
+                    }
+                  }}
+                  disabled={submitting}
+                >
+                  Complete Order
+                </Button>
+              )}
+            {selectedPo &&
+              onReceivePo &&
+              ["Ordered", "Partially Received"].includes(selectedPo.status) && (
+                <Button
+                  className="rounded-xl bg-brand-blue text-white text-xs font-bold hover:bg-deep-blue"
+                  onClick={() => openReceipt(selectedPo)}
+                >
+                  Receive Stock
+                </Button>
+              )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Goods Receipt Dialog */}
+      <Dialog open={receiptPo !== null} onOpenChange={(open) => !open && setReceiptPo(null)}>
+        <DialogContent className="max-w-2xl rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-slate-900">
+              Receive Goods · {receiptPo?.poNumber}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Enter the batch, expiry and received quantity for each line. Posting updates stock
+              and the PO balance atomically.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[55vh] space-y-3 overflow-y-auto py-2 text-xs">
+            {receiptLines.map((line, index) => {
+              const item = receiptPo?.items.find(
+                (entry) => (entry as { id?: string }).id === line.purchaseOrderItemId,
+              );
+              return (
+                <div key={line.purchaseOrderItemId} className="rounded-xl border border-slate-200 p-3">
+                  <p className="font-bold text-slate-900">{item?.medicineName ?? "Order line"}</p>
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-600">
+                        Quantity
+                      </label>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={line.quantity}
+                        onChange={(e) =>
+                          setReceiptLines((current) =>
+                            current.map((entry, i) =>
+                              i === index ? { ...entry, quantity: Number(e.target.value) } : entry,
+                            ),
+                          )
+                        }
+                        className="mt-1 h-8 rounded-lg text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-600">
+                        Batch Number
+                      </label>
+                      <Input
+                        value={line.batchNumber}
+                        onChange={(e) =>
+                          setReceiptLines((current) =>
+                            current.map((entry, i) =>
+                              i === index ? { ...entry, batchNumber: e.target.value } : entry,
+                            ),
+                          )
+                        }
+                        className="mt-1 h-8 rounded-lg font-mono text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-600">
+                        Expiry Date
+                      </label>
+                      <Input
+                        type="date"
+                        value={line.expiryDate}
+                        onChange={(e) =>
+                          setReceiptLines((current) =>
+                            current.map((entry, i) =>
+                              i === index ? { ...entry, expiryDate: e.target.value } : entry,
+                            ),
+                          )
+                        }
+                        className="mt-1 h-8 rounded-lg text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-600">
+                        Purchase Price
+                      </label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={line.purchasePrice}
+                        onChange={(e) =>
+                          setReceiptLines((current) =>
+                            current.map((entry, i) =>
+                              i === index
+                                ? { ...entry, purchasePrice: Number(e.target.value) }
+                                : entry,
+                            ),
+                          )
+                        }
+                        className="mt-1 h-8 rounded-lg text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-600">MRP</label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={line.mrp}
+                        onChange={(e) =>
+                          setReceiptLines((current) =>
+                            current.map((entry, i) =>
+                              i === index ? { ...entry, mrp: Number(e.target.value) } : entry,
+                            ),
+                          )
+                        }
+                        className="mt-1 h-8 rounded-lg text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" className="rounded-xl" onClick={() => setReceiptPo(null)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => void handleReceive()}
+              disabled={submitting}
+              className="rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 disabled:opacity-60"
+            >
+              {submitting ? "Posting..." : "Post Goods Receipt"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -314,6 +583,80 @@ export function PurchaseOrdersView({
                 className="mt-1 h-9 rounded-xl font-bold"
               />
             </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="block font-semibold text-slate-700">Order Lines</label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 rounded-lg text-[10px] font-bold"
+                  onClick={() =>
+                    setLines((current) => [
+                      ...current,
+                      {
+                        medicineId: medicines[0]?.id ?? "",
+                        orderedQty: 100,
+                        unitPrice: medicines[0]?.purchasePrice ?? 0,
+                      },
+                    ])
+                  }
+                >
+                  <Plus className="size-3 mr-1" /> Add line
+                </Button>
+              </div>
+              {lines.map((line, index) => (
+                <div key={index} className="grid grid-cols-12 gap-1.5">
+                  <select
+                    value={line.medicineId}
+                    onChange={(e) => {
+                      const medicine = medicines.find((entry) => entry.id === e.target.value);
+                      updateLine(index, {
+                        medicineId: e.target.value,
+                        unitPrice: medicine?.purchasePrice ?? line.unitPrice,
+                      });
+                    }}
+                    className="col-span-6 h-8 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-medium"
+                  >
+                    {medicines.map((medicine) => (
+                      <option key={medicine.id} value={medicine.id}>
+                        {medicine.name}
+                      </option>
+                    ))}
+                  </select>
+                  <Input
+                    type="number"
+                    min="1"
+                    value={line.orderedQty}
+                    onChange={(e) => updateLine(index, { orderedQty: Number(e.target.value) })}
+                    className="col-span-2 h-8 rounded-lg text-[11px]"
+                    aria-label="Quantity"
+                  />
+                  <Input
+                    type="number"
+                    step="0.01"
+                    value={line.unitPrice}
+                    onChange={(e) => updateLine(index, { unitPrice: Number(e.target.value) })}
+                    className="col-span-3 h-8 rounded-lg text-[11px]"
+                    aria-label="Unit price"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
+                    className="col-span-1 text-[10px] font-bold text-rose-600"
+                    aria-label="Remove line"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              <p className="text-[10px] text-slate-500">
+                Estimated value: Rs.{" "}
+                {lines
+                  .reduce((sum, line) => sum + line.orderedQty * line.unitPrice, 0)
+                  .toLocaleString()}
+              </p>
+            </div>
             <div>
               <label className="block font-semibold text-slate-700">Order Instructions</label>
               <Input
@@ -334,9 +677,10 @@ export function PurchaseOrdersView({
               </Button>
               <Button
                 type="submit"
-                className="rounded-xl bg-brand-blue text-white hover:bg-deep-blue font-bold"
+                disabled={submitting}
+                className="rounded-xl bg-brand-blue text-white hover:bg-deep-blue font-bold disabled:opacity-60"
               >
-                Issue Purchase Order
+                {submitting ? "Creating..." : "Issue Purchase Order"}
               </Button>
             </DialogFooter>
           </form>

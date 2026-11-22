@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { errorMessage } from "@/lib/api-client";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import {
   Shield,
@@ -30,29 +31,74 @@ interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
   onLogin: (role: Role, initialView: string) => void;
+  /** When provided, credentials are verified by the backend. */
+  onAuthenticate?: (email: string, password: string) => Promise<Role>;
+  apiMode?: boolean;
 }
 
-export function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
+export function LoginModal({
+  isOpen,
+  onClose,
+  onLogin,
+  onAuthenticate,
+  apiMode = false,
+}: LoginModalProps) {
   const [activeTab, setActiveTab] = useState<Role>("admin");
+  const [submitting, setSubmitting] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   // Admin form state
-  const [adminEmail, setAdminEmail] = useState("sarah.khan@mediflow.pk");
-  const [adminPassword, setAdminPassword] = useState("pharmacy2026@drap");
+  const [adminEmail, setAdminEmail] = useState(
+    apiMode ? "admin@mediflow.local" : "sarah.khan@mediflow.pk",
+  );
+  const [adminPassword, setAdminPassword] = useState(
+    apiMode ? "" : "pharmacy2026@drap",
+  );
   const [adminLicense, setAdminLicense] = useState("DRAP-LHR-9941");
 
   // Cashier form state
-  const [cashierId, setCashierId] = useState("CASHIER-01");
-  const [cashierPin, setCashierPin] = useState("1234");
+  const [cashierId, setCashierId] = useState(
+    apiMode ? "cashier@mediflow.local" : "CASHIER-01",
+  );
+  const [cashierPin, setCashierPin] = useState(apiMode ? "" : "1234");
   const [counterTerminal, setCounterTerminal] = useState("Counter #1 - Main Outpatient");
 
-  const handleAdminSubmit = (e?: React.FormEvent) => {
+  const handleAdminSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    setAuthError(null);
+    if (onAuthenticate) {
+      setSubmitting(true);
+      try {
+        const role = await onAuthenticate(adminEmail.trim(), adminPassword);
+        onLogin(role, role === "admin" ? "dashboard" : "pos");
+        onClose();
+      } catch (error) {
+        setAuthError(errorMessage(error));
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
     onLogin("admin", "dashboard");
     onClose();
   };
 
-  const handleCashierSubmit = (e?: React.FormEvent) => {
+  const handleCashierSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    setAuthError(null);
+    if (onAuthenticate) {
+      setSubmitting(true);
+      try {
+        const role = await onAuthenticate(cashierId.trim(), cashierPin);
+        onLogin(role, role === "admin" ? "dashboard" : "pos");
+        onClose();
+      } catch (error) {
+        setAuthError(errorMessage(error));
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
     onLogin("cashier", "pos");
     onClose();
   };
@@ -176,9 +222,10 @@ export function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
 
                 <Button
                   type="submit"
-                  className="w-full h-10 mt-2 rounded-xl bg-slate-900 text-xs font-bold text-white shadow-md hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
+                  disabled={submitting}
+                  className="w-full h-10 mt-2 rounded-xl bg-slate-900 text-xs font-bold text-white shadow-md hover:bg-slate-800 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  <span>Sign In to Admin Portal</span>
+                  <span>{submitting ? "Signing in..." : "Sign In to Admin Portal"}</span>
                   <ArrowRight className="size-4" />
                 </Button>
               </form>
@@ -254,20 +301,21 @@ export function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
                     <KeyRound className="absolute left-3 top-2.5 size-4 text-slate-400" />
                     <Input
                       type="password"
-                      maxLength={4}
+                      maxLength={apiMode ? undefined : 4}
                       value={cashierPin}
                       onChange={(e) => setCashierPin(e.target.value)}
                       className="pl-9 h-9 text-xs tracking-widest rounded-xl"
-                      placeholder="1234"
+                      placeholder={apiMode ? "Account password" : "1234"}
                     />
                   </div>
                 </div>
 
                 <Button
                   type="submit"
-                  className="w-full h-10 mt-2 rounded-xl bg-emerald-600 text-xs font-bold text-white shadow-md hover:bg-emerald-700 transition-all flex items-center justify-center gap-2"
+                  disabled={submitting}
+                  className="w-full h-10 mt-2 rounded-xl bg-emerald-600 text-xs font-bold text-white shadow-md hover:bg-emerald-700 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  <span>Open POS Counter Terminal</span>
+                  <span>{submitting ? "Signing in..." : "Open POS Counter Terminal"}</span>
                   <ArrowRight className="size-4" />
                 </Button>
               </form>
@@ -285,6 +333,12 @@ export function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
               </div>
             </TabsContent>
           </Tabs>
+
+          {authError && (
+            <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700">
+              {authError}
+            </div>
+          )}
 
           <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
             <span>Pharmacy DRAP Reg: #PH-2024-LHR</span>

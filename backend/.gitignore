@@ -1,0 +1,25 @@
+# ---------------------------------------------------------------------------
+# MediFlow ERP backend — local development and container setup
+# ---------------------------------------------------------------------------
+
+# Dependencies and build output
+node_modules/
+dist/
+
+# Environment files (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Runtime data: private supplier invoice uploads, logs, test artefacts
+var/
+*.log
+
+# Test / coverage output
+coverage/
+.vitest/
+
+# Editor / OS noise
+.DS_Store
+.idea/
+.vscode/

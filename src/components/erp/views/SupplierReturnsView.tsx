@@ -18,7 +18,10 @@ interface SupplierReturnsViewProps {
   supplierReturns: SupplierReturn[];
   suppliers: Supplier[];
   medicines: Medicine[];
-  onAddSupplierReturn: (ret: SupplierReturn) => void;
+  onAddSupplierReturn: (
+    ret: SupplierReturn,
+  ) => Promise<SupplierReturn | null> | SupplierReturn | void;
+  onTransitionReturn?: (id: string, action: "credit" | "settle") => void;
   userRole: "admin" | "cashier";
 }
 
@@ -27,21 +30,32 @@ export function SupplierReturnsView({
   suppliers,
   medicines,
   onAddSupplierReturn,
+  onTransitionReturn,
   userRole,
 }: SupplierReturnsViewProps) {
   const [selectedReturn, setSelectedReturn] = useState<SupplierReturn | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const batches = medicines.flatMap((medicine) =>
+    medicine.batches.map((batch) => ({ ...batch, medicineName: medicine.name })),
+  );
+  const supplierBatches = batches.filter(
+    (batch) => !batch.supplier || batch.supplier === suppliers[0]?.name || batch.supplier,
+  );
+  const initialBatch =
+    batches.find((batch) => batch.availableQty > 0 && batch.status !== "Expired") ?? batches[0];
 
   const [supplierName, setSupplierName] = useState(
     suppliers[0]?.name || "NovaCare Pharmaceuticals",
   );
-  const [medicineName, setMedicineName] = useState("Metformin 500mg");
-  const [batchNumber, setBatchNumber] = useState("MF22817");
-  const [returnQty, setReturnQty] = useState(23);
-  const [unitPrice, setUnitPrice] = useState(30.0);
+  const [medicineName, setMedicineName] = useState(initialBatch?.medicineName || "Metformin 500mg");
+  const [batchNumber, setBatchNumber] = useState(initialBatch?.batchNumber || "MF22817");
+  const [returnQty, setReturnQty] = useState(1);
+  const [unitPrice, setUnitPrice] = useState(initialBatch?.purchasePrice ?? 30.0);
   const [reason, setReason] = useState<SupplierReturn["items"][0]["reason"]>("Expired");
 
-  const handleCreateDebitNote = (e: React.FormEvent) => {
+  const handleCreateDebitNote = async (e: React.FormEvent) => {
     e.preventDefault();
     const totalAmount = returnQty * unitPrice;
     const newReturn: SupplierReturn = {
@@ -62,9 +76,17 @@ export function SupplierReturnsView({
       totalAmount,
       status: "Pending Distributor Credit",
     };
-    onAddSupplierReturn(newReturn);
-    toast.success(`Debit Note #${newReturn.debitNoteNumber} issued to ${supplierName}`);
-    setIsAddOpen(false);
+    setSubmitting(true);
+    try {
+      const created = await onAddSupplierReturn(newReturn);
+      if (created === null) return;
+      toast.success(
+        `Debit Note #${created?.debitNoteNumber || newReturn.debitNoteNumber} issued to ${supplierName}`,
+      );
+      setIsAddOpen(false);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (

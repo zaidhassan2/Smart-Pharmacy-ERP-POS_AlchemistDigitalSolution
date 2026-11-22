@@ -77,6 +77,9 @@ interface ErpShellProps {
   onGoToPublic: () => void;
   medicines: Medicine[];
   children: React.ReactNode;
+  currentUser?: { name: string; email: string; role: Role } | null;
+  onLogout?: () => void;
+  apiMode?: boolean;
 }
 
 export function ErpShell({
@@ -87,6 +90,9 @@ export function ErpShell({
   onGoToPublic,
   medicines,
   children,
+  currentUser,
+  onLogout,
+  apiMode = false,
 }: ErpShellProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -276,12 +282,14 @@ export function ErpShell({
               />
               <span className="font-bold text-slate-800 capitalize">{currentRole} Role</span>
             </div>
-            <button
-              onClick={() => onRoleChange(currentRole === "admin" ? "cashier" : "admin")}
-              className="text-[10px] font-bold text-brand-blue hover:underline"
-            >
-              Switch
-            </button>
+            {!apiMode && (
+              <button
+                onClick={() => onRoleChange(currentRole === "admin" ? "cashier" : "admin")}
+                className="text-[10px] font-bold text-brand-blue hover:underline"
+              >
+                Switch
+              </button>
+            )}
           </div>
           <Button
             variant="outline"
@@ -374,11 +382,21 @@ export function ErpShell({
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-10 gap-2 rounded-xl px-2 hover:bg-slate-100">
                 <div className="flex size-8 items-center justify-center rounded-xl bg-gradient-to-tr from-brand-blue to-cyan-bright text-xs font-bold text-white shadow-2xs">
-                  {currentRole === "admin" ? "DP" : "SK"}
+                  {currentUser
+                    ? currentUser.name
+                        .split(" ")
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((part) => part[0]?.toUpperCase())
+                        .join("")
+                    : currentRole === "admin"
+                      ? "DP"
+                      : "SK"}
                 </div>
                 <div className="hidden text-left sm:block">
                   <p className="text-xs font-bold leading-none text-slate-900">
-                    {currentRole === "admin" ? "Dr. Pharmacist" : "S. Khan"}
+                    {currentUser?.name ??
+                      (currentRole === "admin" ? "Dr. Pharmacist" : "S. Khan")}
                   </p>
                   <p className="text-[10px] text-slate-400 capitalize mt-0.5">{currentRole}</p>
                 </div>
@@ -387,23 +405,26 @@ export function ErpShell({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 rounded-2xl shadow-card">
               <DropdownMenuLabel className="text-xs font-bold">
-                {currentRole === "admin"
-                  ? "Dr. Sarah Khan (Administrator)"
-                  : "Bilal Ahmed (Cashier · Terminal 1)"}
+                {currentUser?.email ??
+                  (currentRole === "admin"
+                    ? "Dr. Sarah Khan (Administrator)"
+                    : "Bilal Ahmed (Cashier · Terminal 1)")}
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => {
-                  const nextRole = currentRole === "admin" ? "cashier" : "admin";
-                  onRoleChange(nextRole);
-                  toast.success(
-                    `Switched account to ${nextRole === "admin" ? "Dr. Sarah Khan (Admin)" : "Bilal Ahmed (Cashier)"}.`,
-                  );
-                }}
-                className="text-xs font-semibold text-brand-blue"
-              >
-                Switch to {currentRole === "admin" ? "Cashier POS Mode" : "Admin Portal"}
-              </DropdownMenuItem>
+              {!apiMode && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    const nextRole = currentRole === "admin" ? "cashier" : "admin";
+                    onRoleChange(nextRole);
+                    toast.success(
+                      `Switched account to ${nextRole === "admin" ? "Dr. Sarah Khan (Admin)" : "Bilal Ahmed (Cashier)"}.`,
+                    );
+                  }}
+                  className="text-xs font-semibold text-brand-blue"
+                >
+                  Switch to {currentRole === "admin" ? "Cashier POS Mode" : "Admin Portal"}
+                </DropdownMenuItem>
+              )}
               {currentRole === "admin" && (
                 <>
                   <DropdownMenuItem onClick={() => onViewChange("settings")} className="text-xs">
@@ -419,7 +440,10 @@ export function ErpShell({
                 <Globe className="size-3.5 mr-2" />
                 <span>Return to Public Website</span>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={onGoToPublic} className="text-xs font-bold text-rose-600">
+              <DropdownMenuItem
+                onClick={onLogout ?? onGoToPublic}
+                className="text-xs font-bold text-rose-600"
+              >
                 <LogOut className="size-3.5 mr-2" />
                 <span>Log Out</span>
               </DropdownMenuItem>

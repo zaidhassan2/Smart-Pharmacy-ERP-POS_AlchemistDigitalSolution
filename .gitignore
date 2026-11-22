@@ -16,6 +16,11 @@ dist-ssr
 .nitro
 *.local
 
+# MediFlow backend: secrets, build output and private uploads
+backend/.env
+backend/var/
+backend/dist/
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
