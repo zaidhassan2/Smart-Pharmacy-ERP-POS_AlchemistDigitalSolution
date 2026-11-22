@@ -19,11 +19,13 @@ import {
   ArrowRight,
   ArrowUpRight,
   Bell,
+  Boxes,
   CalendarDays,
   Check,
   ChevronDown,
   CircleHelp,
   ClipboardList,
+  Clock,
   Clock3,
   CreditCard,
   FileText,
@@ -32,6 +34,7 @@ import {
   LayoutDashboard,
   Menu,
   Package,
+  PackageCheck,
   PackagePlus,
   PanelLeftClose,
   PanelLeftOpen,
@@ -39,8 +42,12 @@ import {
   Plus,
   Search,
   Settings,
+  ShieldAlert,
+  ShieldCheck,
   ShoppingCart,
+  Sparkles,
   Tag,
+  TrendingUp,
   Truck,
   Users,
   WalletCards,
@@ -102,6 +109,7 @@ type Sale = {
   time: string;
   total: string;
   status: "Paid" | "Pending";
+  itemsCount?: number;
 };
 
 const navigationGroups: { label: string; items: { label: string; icon: LucideIcon }[] }[] = [
@@ -153,7 +161,8 @@ const metrics: {
   change?: string;
   direction?: "up" | "down";
   icon: LucideIcon;
-  tone: string;
+  tone: "blue" | "cyan" | "green" | "mint" | "orange";
+  sparkline: number[];
 }[] = [
   {
     label: "Today's Sales",
@@ -163,6 +172,7 @@ const metrics: {
     direction: "up",
     icon: WalletCards,
     tone: "blue",
+    sparkline: [48, 54, 52, 68, 64, 76, 85],
   },
   {
     label: "Monthly Revenue",
@@ -172,6 +182,7 @@ const metrics: {
     direction: "up",
     icon: CreditCard,
     tone: "cyan",
+    sparkline: [92, 98, 102, 110, 115, 120, 124.5],
   },
   {
     label: "Estimated Gross Profit",
@@ -181,6 +192,7 @@ const metrics: {
     direction: "up",
     icon: Activity,
     tone: "green",
+    sparkline: [18, 19, 18.5, 20, 20.8, 21.2, 21.8],
   },
   {
     label: "Total Medicines",
@@ -188,6 +200,7 @@ const metrics: {
     detail: "42 nearing expiry",
     icon: Pill,
     tone: "mint",
+    sparkline: [1220, 1228, 1234, 1239, 1242, 1245, 1248],
   },
   {
     label: "Inventory Valuation",
@@ -195,6 +208,7 @@ const metrics: {
     detail: "across all medicines",
     icon: Package,
     tone: "blue",
+    sparkline: [175, 178, 180, 182, 184, 186, 187.5],
   },
   {
     label: "Pending Purchase Orders",
@@ -202,6 +216,7 @@ const metrics: {
     detail: "3 expected this week",
     icon: ClipboardList,
     tone: "orange",
+    sparkline: [11, 10, 12, 9, 8, 8, 7],
   },
 ];
 
@@ -242,11 +257,11 @@ const chartData: Record<ChartRange, { label: string; revenue: number }[]> = {
 };
 
 const categorySales = [
-  { name: "Tablets", amount: 38, color: "var(--chart-1)" },
-  { name: "Capsules", amount: 24, color: "var(--chart-2)" },
-  { name: "Syrups", amount: 18, color: "var(--chart-3)" },
-  { name: "Injections", amount: 12, color: "var(--chart-4)" },
-  { name: "Other", amount: 8, color: "var(--chart-5)" },
+  { name: "Tablets", amount: 38, color: "var(--brand-blue)" },
+  { name: "Capsules", amount: 24, color: "var(--cyan-bright)" },
+  { name: "Syrups", amount: 18, color: "var(--success)" },
+  { name: "Injections", amount: 12, color: "var(--warning)" },
+  { name: "Other", amount: 8, color: "oklch(0.62 0.16 285)" },
 ];
 
 const lowStock = [
@@ -264,6 +279,64 @@ const expiringItems = [
 const expiredItems = [
   { name: "Doxycycline 100 mg", batch: "MF22904", quantity: 14, expiry: "10 Nov 2026" },
   { name: "Metformin 500 mg", batch: "MF22817", quantity: 23, expiry: "02 Nov 2026" },
+];
+
+const topSellingMedicines = [
+  {
+    rank: 1,
+    name: "Panadol Extra",
+    dosage: "500 mg",
+    manufacturer: "GSK",
+    category: "Tablets",
+    unitsSold: 482,
+    revenue: "Rs. 14,460",
+    stockStatus: "In Stock" as const,
+    stockPercentage: 86,
+  },
+  {
+    rank: 2,
+    name: "Augmentin",
+    dosage: "625 mg",
+    manufacturer: "GSK",
+    category: "Tablets",
+    unitsSold: 315,
+    revenue: "Rs. 69,300",
+    stockStatus: "In Stock" as const,
+    stockPercentage: 64,
+  },
+  {
+    rank: 3,
+    name: "Brufen",
+    dosage: "400 mg",
+    manufacturer: "Abbott",
+    category: "Tablets",
+    unitsSold: 274,
+    revenue: "Rs. 13,700",
+    stockStatus: "Low Stock" as const,
+    stockPercentage: 24,
+  },
+  {
+    rank: 4,
+    name: "Risek",
+    dosage: "40 mg",
+    manufacturer: "Getz Pharma",
+    category: "Capsules",
+    unitsSold: 210,
+    revenue: "Rs. 37,800",
+    stockStatus: "In Stock" as const,
+    stockPercentage: 78,
+  },
+  {
+    rank: 5,
+    name: "Arinac Forte",
+    dosage: "400/60 mg",
+    manufacturer: "Abbott",
+    category: "Tablets",
+    unitsSold: 188,
+    revenue: "Rs. 16,920",
+    stockStatus: "In Stock" as const,
+    stockPercentage: 58,
+  },
 ];
 
 const purchaseOrders = [
@@ -291,6 +364,14 @@ const purchaseOrders = [
     items: 8,
     status: "Completed",
   },
+  {
+    number: "PO-2026-0176",
+    supplier: "NovaCare Logistics",
+    date: "14 Nov",
+    delivery: "19 Nov",
+    items: 24,
+    status: "Completed",
+  },
 ];
 
 const recentSales: Sale[] = [
@@ -302,6 +383,7 @@ const recentSales: Sale[] = [
     time: "Today, 10:42 AM",
     total: "Rs. 4,850",
     status: "Paid",
+    itemsCount: 4,
   },
   {
     invoice: "INV-10481",
@@ -311,6 +393,7 @@ const recentSales: Sale[] = [
     time: "Today, 10:28 AM",
     total: "Rs. 2,140",
     status: "Paid",
+    itemsCount: 2,
   },
   {
     invoice: "INV-10480",
@@ -320,6 +403,7 @@ const recentSales: Sale[] = [
     time: "Today, 10:15 AM",
     total: "Rs. 7,620",
     status: "Pending",
+    itemsCount: 6,
   },
   {
     invoice: "INV-10479",
@@ -329,29 +413,97 @@ const recentSales: Sale[] = [
     time: "Today, 09:54 AM",
     total: "Rs. 1,375",
     status: "Paid",
+    itemsCount: 1,
+  },
+  {
+    invoice: "INV-10478",
+    customer: "Fatima Noor",
+    initials: "FN",
+    cashier: "S. Khan",
+    time: "Today, 09:20 AM",
+    total: "Rs. 3,290",
+    status: "Paid",
+    itemsCount: 3,
+  },
+];
+
+const recentStockMovements = [
+  {
+    id: "SM-9024",
+    medicine: "Panadol Extra 500 mg",
+    batch: "MF24190",
+    type: "Stock In" as const,
+    quantity: "+200 units",
+    destination: "WellSpring Inward PO-0181",
+    timestamp: "Today, 10:30 AM",
+    user: "Dr. Pharmacist",
+  },
+  {
+    id: "SM-9023",
+    medicine: "Amoxicillin 500 mg",
+    batch: "MF24089",
+    type: "Dispensed" as const,
+    quantity: "-3 packs",
+    destination: "Patient Sale INV-10482",
+    timestamp: "Today, 10:42 AM",
+    user: "S. Khan",
+  },
+  {
+    id: "SM-9022",
+    medicine: "Cetirizine 10 mg",
+    batch: "MF24112",
+    type: "Dispensed" as const,
+    quantity: "-2 packs",
+    destination: "Patient Sale INV-10480",
+    timestamp: "Today, 10:15 AM",
+    user: "S. Khan",
+  },
+  {
+    id: "SM-9021",
+    medicine: "Metformin 500 mg",
+    batch: "MF22817",
+    type: "Quarantined" as const,
+    quantity: "-23 units",
+    destination: "Quarantine Log #418",
+    timestamp: "Today, 09:15 AM",
+    user: "Dr. Pharmacist",
+  },
+  {
+    id: "SM-9020",
+    medicine: "Augmentin 625 mg",
+    batch: "MF24177",
+    type: "Stock In" as const,
+    quantity: "+50 units",
+    destination: "Crescent PO-0179",
+    timestamp: "Yesterday, 05:20 PM",
+    user: "M. Raza",
   },
 ];
 
 const quickActions: {
   id: string;
   label: string;
+  subtitle: string;
   icon: LucideIcon;
   fields: string[];
+  tone: "blue" | "cyan" | "mint" | "indigo" | "sky" | "orange";
 }[] = [
-  { id: "sale", label: "New Sale", icon: ShoppingCart, fields: ["Customer name", "Sale amount"] },
-  { id: "medicine", label: "Add Medicine", icon: Pill, fields: ["Medicine name", "Category", "Selling price"] },
-  { id: "stock", label: "Manual Stock Entry", icon: PackagePlus, fields: ["Medicine name", "Quantity to add", "Batch number"] },
-  { id: "purchase", label: "Create Purchase Order", icon: ClipboardList, fields: ["Supplier", "Number of items", "Expected delivery"] },
-  { id: "upload", label: "Upload Supplier Invoice", icon: FileText, fields: ["Supplier name", "Invoice number"] },
-  { id: "alerts", label: "View Alerts", icon: AlertTriangle, fields: [] },
+  { id: "sale", label: "New Sale", subtitle: "POS Terminal", icon: ShoppingCart, fields: ["Customer name", "Sale amount"], tone: "blue" },
+  { id: "medicine", label: "Add Medicine", subtitle: "New SKU Catalog", icon: Pill, fields: ["Medicine name", "Category", "Selling price"], tone: "cyan" },
+  { id: "stock", label: "Manual Stock Entry", subtitle: "Batch Inward / Adj.", icon: PackagePlus, fields: ["Medicine name", "Quantity to add", "Batch number"], tone: "mint" },
+  { id: "purchase", label: "Create Purchase Order", subtitle: "Supplier Reorder", icon: ClipboardList, fields: ["Supplier", "Number of items", "Expected delivery"], tone: "indigo" },
+  { id: "upload", label: "Upload Supplier Invoice", subtitle: "Digitize Inward", icon: FileText, fields: ["Supplier name", "Invoice number"], tone: "sky" },
+  { id: "alerts", label: "View Alerts", subtitle: "3 Items Need Review", icon: AlertTriangle, fields: [], tone: "orange" },
 ];
 
 const searchItems = [
-  { label: "Amoxicillin 500 mg", detail: "Medicine · Low stock", icon: Pill },
-  { label: "Cetirizine 10 mg", detail: "Medicine · Low stock", icon: Pill },
-  { label: "Omeprazole 20 mg", detail: "Batch MF24081 · Expires soon", icon: Clock3 },
-  { label: "INV-10482", detail: "Sale · Ayesha Malik", icon: FileText },
-  { label: "PO-2026-0184", detail: "Purchase order · Ordered", icon: ClipboardList },
+  { label: "Amoxicillin 500 mg", detail: "Medicine · Low stock (12 units)", icon: Pill },
+  { label: "Cetirizine 10 mg", detail: "Medicine · Low stock (18 units)", icon: Pill },
+  { label: "Panadol Extra 500 mg", detail: "Medicine · Top Seller (#1)", icon: Pill },
+  { label: "Augmentin 625 mg", detail: "Medicine · Top Seller (#2)", icon: Pill },
+  { label: "Omeprazole 20 mg", detail: "Batch MF24081 · Expires in 8 days", icon: Clock3 },
+  { label: "INV-10482", detail: "Sale · Ayesha Malik · Rs. 4,850", icon: FileText },
+  { label: "PO-2026-0184", detail: "Purchase order · WellSpring Distributors", icon: ClipboardList },
 ];
 
 function Index() {
@@ -383,14 +535,14 @@ function Index() {
   const handleActionSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!action) return;
-    toast.success(`${action.label} is ready for review.`);
+    toast.success(`${action.label} submitted successfully.`);
     closeAction();
   };
 
   const handleRefresh = () => {
     setRefreshing(true);
     window.setTimeout(() => setRefreshing(false), 600);
-    toast.success("Dashboard refreshed.");
+    toast.success("Dashboard metrics updated.");
   };
 
   const openNavigationItem = (label: string) => {
@@ -409,37 +561,42 @@ function Index() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground antialiased">
       {mobileNavOpen && (
         <Button
           variant="ghost"
           aria-label="Close navigation"
-          className="fixed inset-0 z-30 h-full w-full rounded-none bg-foreground/20 hover:bg-foreground/20 md:hidden"
+          className="fixed inset-0 z-30 h-full w-full rounded-none bg-foreground/25 backdrop-blur-xs hover:bg-foreground/25 md:hidden"
           onClick={() => setMobileNavOpen(false)}
         />
       )}
 
+      {/* Navigation Sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-[256px] flex-col border-r border-border bg-card transition-[width,transform] duration-200",
+          "fixed inset-y-0 left-0 z-40 flex w-[256px] flex-col border-r border-border bg-card shadow-xs transition-[width,transform] duration-200",
           collapsed && "md:w-[78px]",
           mobileNavOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
         )}
       >
-        <div className="flex h-[72px] shrink-0 items-center gap-3 border-b border-border px-5">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-blue text-primary-foreground">
-            <Plus className="size-5 stroke-[2.5]" aria-hidden="true" />
+        <div className="flex h-[72px] shrink-0 items-center gap-3 border-b border-border/80 px-5">
+          <div className="relative flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-brand-blue to-cyan-bright text-primary-foreground shadow-sm">
+            <Plus className="size-5 stroke-[2.75]" aria-hidden="true" />
+            <span className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full border-2 border-card bg-emerald-500" />
           </div>
-          <div className={cn("min-w-0", collapsed && "md:hidden")}>
-            <div className="truncate text-[15px] font-semibold leading-5 text-foreground">MediFlow</div>
-            <div className="text-[11px] leading-4 text-muted-foreground">PHARMACY ERP</div>
+          <div className={cn("min-w-0 transition-opacity", collapsed && "md:hidden")}>
+            <div className="flex items-center gap-1.5">
+              <span className="truncate text-[15px] font-bold tracking-tight text-foreground">MediFlow</span>
+              <span className="rounded-full bg-brand-blue/10 px-1.5 py-0.2 text-[9px] font-bold tracking-wider text-brand-blue uppercase">ERP</span>
+            </div>
+            <div className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Pharmacy System</div>
           </div>
         </div>
 
         <nav aria-label="Main navigation" className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
           {navigationGroups.map((group) => (
             <div className="mb-5" key={group.label}>
-              <div className={cn("mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground", collapsed && "md:hidden")}>
+              <div className={cn("mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/80", collapsed && "md:hidden")}>
                 {group.label}
               </div>
               <div className="space-y-1">
@@ -455,12 +612,12 @@ function Index() {
                       aria-current={active ? "page" : undefined}
                       onClick={() => openNavigationItem(item.label)}
                       className={cn(
-                        "h-9 w-full justify-start gap-3 rounded-md px-3 text-[13px] font-medium text-muted-foreground hover:bg-sky-soft hover:text-deep-blue",
+                        "group h-9 w-full justify-start gap-3 rounded-lg px-3 text-[13px] font-medium text-muted-foreground transition-all duration-150 hover:bg-sky-soft hover:text-deep-blue",
                         collapsed && "md:justify-center md:px-0",
-                        active && "border-l-2 border-brand-blue bg-sky-soft text-deep-blue hover:bg-sky-soft",
+                        active && "border-l-[3px] border-brand-blue bg-sky-soft/90 font-semibold text-deep-blue hover:bg-sky-soft shadow-2xs",
                       )}
                     >
-                      <ItemIcon className="size-[17px] shrink-0" aria-hidden="true" />
+                      <ItemIcon className={cn("size-[17px] shrink-0 transition-colors", active ? "text-brand-blue" : "text-muted-foreground group-hover:text-deep-blue")} aria-hidden="true" />
                       <span className={cn("truncate", collapsed && "md:hidden")}>{item.label}</span>
                     </Button>
                   );
@@ -470,19 +627,24 @@ function Index() {
           ))}
         </nav>
 
-        <div className={cn("shrink-0 border-t border-border p-4", collapsed && "md:hidden")}>
-          <div className="flex items-center gap-2.5 rounded-md bg-mint-soft px-3 py-2.5">
-            <span className="size-2 rounded-full bg-success" aria-hidden="true" />
-            <div>
-              <p className="text-xs font-medium text-foreground">All systems healthy</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">Last sync · just now</p>
+        <div className={cn("shrink-0 border-t border-border/80 p-4", collapsed && "md:hidden")}>
+          <div className="flex items-center gap-2.5 rounded-xl border border-success/15 bg-mint-soft/70 px-3 py-2.5">
+            <span className="relative flex size-2 shrink-0">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
+              <span className="relative inline-flex size-2 rounded-full bg-success" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-foreground">Operational Status</p>
+              <p className="mt-0.5 truncate text-[11px] text-muted-foreground">All systems synced · Live</p>
             </div>
           </div>
         </div>
       </aside>
 
+      {/* Main Content Container */}
       <div className={cn("min-h-screen transition-[padding] duration-200", collapsed ? "md:pl-[78px]" : "md:pl-[256px]")}>
-        <header className="sticky top-0 z-20 flex h-[72px] items-center gap-3 border-b border-border bg-card/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+        {/* Header */}
+        <header className="sticky top-0 z-20 flex h-[72px] items-center gap-3 border-b border-border/80 bg-card/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <Button
             variant="ghost"
             size="icon"
@@ -497,7 +659,7 @@ function Index() {
             size="icon"
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="hidden shrink-0 md:inline-flex"
+            className="hidden shrink-0 text-muted-foreground hover:text-foreground md:inline-flex"
             onClick={() => setCollapsed((current) => !current)}
           >
             {collapsed ? <PanelLeftOpen className="size-[18px]" /> : <PanelLeftClose className="size-[18px]" />}
@@ -506,11 +668,12 @@ function Index() {
           <div className="hidden min-w-0 items-center gap-2 text-[13px] sm:flex">
             <span className="text-muted-foreground">Overview</span>
             <span className="text-border">/</span>
-            <span className="truncate font-medium text-foreground">Dashboard</span>
+            <span className="truncate font-semibold text-foreground">Pharmacy Dashboard</span>
           </div>
 
+          {/* Quick Search */}
           <div className="relative ml-auto w-full max-w-[380px]">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/70" aria-hidden="true" />
             <Input
               type="search"
               aria-label="Search medicines, invoices, and orders"
@@ -521,7 +684,7 @@ function Index() {
                 if (event.key === "Enter" && visibleSearchItems[0]) handleSearchResult(visibleSearchItems[0].label);
                 if (event.key === "Escape") setSearchText("");
               }}
-              className="h-9 border-border bg-background pl-9 pr-9 text-sm placeholder:text-muted-foreground/80"
+              className="h-9.5 rounded-lg border-border/90 bg-background/80 pl-9 pr-9 text-xs placeholder:text-muted-foreground/70 focus-visible:ring-1 focus-visible:ring-brand-blue"
             />
             {searchText && (
               <Button
@@ -530,14 +693,14 @@ function Index() {
                 size="icon"
                 aria-label="Clear search"
                 onClick={() => setSearchText("")}
-                className="absolute right-1 top-1/2 size-7 -translate-y-1/2"
+                className="absolute right-1 top-1/2 size-7 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
                 <X className="size-3.5" />
               </Button>
             )}
             {searchText.trim() && (
-              <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-lg border border-border bg-popover p-2 shadow-soft">
-                <p className="px-2 pb-1 pt-1 text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Quick results</p>
+              <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-border bg-popover p-2 shadow-card animate-in fade-in-50 zoom-in-95">
+                <p className="px-2.5 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-[0.06em] text-muted-foreground">Matching Records</p>
                 {visibleSearchItems.length ? (
                   visibleSearchItems.map((result) => {
                     const ResultIcon = result.icon;
@@ -547,210 +710,304 @@ function Index() {
                         variant="ghost"
                         key={result.label}
                         onClick={() => handleSearchResult(result.label)}
-                        className="h-auto w-full justify-start gap-3 rounded-md px-2 py-2 text-left"
+                        className="h-auto w-full justify-start gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-sky-soft"
                       >
-                        <ResultIcon className="size-4 shrink-0 text-brand-blue" aria-hidden="true" />
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-blue/10 text-brand-blue">
+                          <ResultIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                        </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-xs font-medium text-foreground">{result.label}</span>
+                          <span className="block truncate text-xs font-semibold text-foreground">{result.label}</span>
                           <span className="block truncate text-[11px] font-normal text-muted-foreground">{result.detail}</span>
                         </span>
                       </Button>
                     );
                   })
                 ) : (
-                  <p className="px-2 py-3 text-xs text-muted-foreground">No matching records.</p>
+                  <p className="px-2.5 py-3 text-xs text-muted-foreground">No matching records found.</p>
                 )}
               </div>
             )}
           </div>
 
+          {/* Notifications Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Notifications, 3 unread" className="relative shrink-0">
+              <Button variant="ghost" size="icon" aria-label="Notifications, 3 unread" className="relative shrink-0 rounded-lg text-muted-foreground hover:text-foreground">
                 <Bell className="size-[18px]" />
                 <span className="absolute right-1.5 top-1.5 size-2 rounded-full border-2 border-card bg-danger" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[320px] p-2">
-              <DropdownMenuLabel className="flex items-center justify-between px-2 py-2 text-sm">
-                Notifications <Badge className="border-transparent bg-sky-soft text-brand-blue">3 new</Badge>
+            <DropdownMenuContent align="end" className="w-[330px] rounded-xl p-2 shadow-card">
+              <DropdownMenuLabel className="flex items-center justify-between px-2.5 py-2 text-xs font-bold text-foreground">
+                <span>Alerts & Notifications</span>
+                <Badge className="border-transparent bg-sky-soft text-[10px] font-semibold text-brand-blue">3 pending</Badge>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <NotificationItem title="Low stock alert" description="Azithromycin 250 mg · 9 units left" tone="warning" />
-              <NotificationItem title="Expiry approaching" description="Omeprazole batch MF24081 · 8 days" tone="danger" />
-              <NotificationItem title="Purchase order updated" description="PO-2026-0181 was partially received" tone="success" />
+              <NotificationItem title="Low stock threshold" description="Azithromycin 250 mg · 9 units remaining" tone="warning" />
+              <NotificationItem title="Batch nearing expiry" description="Omeprazole batch MF24081 · 8 days left" tone="danger" />
+              <NotificationItem title="Purchase order arrived" description="PO-2026-0181 received partially" tone="success" />
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setAction(quickActions[5] ?? null)} className="justify-center text-xs font-medium text-brand-blue">
-                Open alerts center
+              <DropdownMenuItem onSelect={() => setAction(quickActions[5] ?? null)} className="justify-center text-xs font-semibold text-brand-blue">
+                Open Full Alerts Center
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Button variant="ghost" size="icon" aria-label="Help and support" className="hidden shrink-0 sm:inline-flex" onClick={() => setHelpOpen(true)}>
+          {/* Help Support */}
+          <Button variant="ghost" size="icon" aria-label="Help and support" className="hidden shrink-0 rounded-lg text-muted-foreground hover:text-foreground sm:inline-flex" onClick={() => setHelpOpen(true)}>
             <CircleHelp className="size-[18px]" />
           </Button>
 
+          {/* User Profile */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-10 shrink-0 gap-2 rounded-md px-1.5 sm:px-2">
-                <span className="flex size-8 items-center justify-center rounded-full bg-sky-soft text-xs font-semibold text-deep-blue">DP</span>
+              <Button variant="ghost" className="h-10 shrink-0 gap-2.5 rounded-xl px-1.5 hover:bg-sky-soft/60 sm:px-2.5">
+                <div className="relative flex size-8 items-center justify-center rounded-xl bg-gradient-to-tr from-brand-blue/20 to-cyan-bright/30 text-xs font-bold text-deep-blue shadow-2xs">
+                  DP
+                  <span className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full border-2 border-card bg-emerald-500" />
+                </div>
                 <span className="hidden text-left sm:block">
-                  <span className="block text-xs font-medium leading-4 text-foreground">Dr. Pharmacist</span>
-                  <span className="block text-[10px] leading-4 text-muted-foreground">Admin / Pharmacist</span>
+                  <span className="block text-xs font-semibold leading-4 text-foreground">Dr. Pharmacist</span>
+                  <span className="block text-[10px] leading-3 text-muted-foreground">Admin / Pharmacist</span>
                 </span>
                 <ChevronDown className="hidden size-3.5 text-muted-foreground sm:block" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuLabel>Dr. Pharmacist</DropdownMenuLabel>
+            <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5 shadow-card">
+              <DropdownMenuLabel className="px-2.5 py-1.5 text-xs font-bold">Dr. Pharmacist</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => toast.info("Profile settings will be available in a future module.")}>Profile settings</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => toast.info("Pharmacy settings will be available in a future module.")}>Pharmacy settings</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => toast.info("Profile settings will be available in a future module.")} className="text-xs">Profile settings</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => toast.info("Pharmacy settings will be available in a future module.")} className="text-xs">Pharmacy settings</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
 
+        {/* Dashboard Body */}
         <main className="mx-auto max-w-[1600px] space-y-6 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-7">
-          <section className="dashboard-welcome relative overflow-hidden rounded-lg border border-brand-blue/15 px-5 py-5 sm:px-7 sm:py-6">
+          {/* 1. Welcome Banner */}
+          <section className="dashboard-welcome relative overflow-hidden rounded-2xl border border-brand-blue/20 p-5 shadow-card sm:p-7">
             <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
               <div className="min-w-0">
-                <div className="mb-3 inline-flex items-center gap-1.5 rounded-md border border-brand-blue/15 bg-card/75 px-2.5 py-1 text-[11px] font-medium text-deep-blue">
+                <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-brand-blue/20 bg-card/85 px-3 py-1 text-[11px] font-semibold text-deep-blue shadow-2xs backdrop-blur-xs">
+                  <span className="relative flex size-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-bright opacity-75" />
+                    <span className="relative inline-flex size-2 rounded-full bg-brand-blue" />
+                  </span>
                   <HeartPulse className="size-3.5 text-brand-blue" aria-hidden="true" />
-                  Pharmacy overview
+                  <span>Clinical Pharmacy Operations</span>
                 </div>
-                <h1 className="text-[25px] font-semibold leading-tight text-foreground sm:text-[29px]">Good Morning, Dr. Pharmacist</h1>
-                <p className="mt-1.5 text-sm text-muted-foreground">Here's what's happening with your pharmacy today.</p>
-                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
+                <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                  Good Morning, <span className="bg-gradient-to-r from-deep-blue to-brand-blue bg-clip-text text-transparent">Dr. Pharmacist</span>
+                </h1>
+                <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+                  Real-time pharmacy dispensing, stock valuation, and supplier procurement metrics for today.
+                </p>
+                <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-3.5 text-brand-blue" />{currentDate}</span>
                   <span className="inline-flex items-center gap-1.5"><Home className="size-3.5 text-brand-blue" />Central Pharmacy · Lahore</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-mint-soft px-2.5 py-0.5 text-[11px] text-success">
+                    <ShieldCheck className="size-3 text-success" />
+                    Compliance Verified
+                  </span>
                 </div>
               </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="h-9 gap-2 border-border bg-card/90 px-3 text-xs font-medium">
-                      <CalendarDays className="size-3.5 text-brand-blue" />{dateRange}<ChevronDown className="size-3.5 text-muted-foreground" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {["Today", "Last 7 days", "This month", "Custom dates"].map((range) => (
-                      <DropdownMenuItem key={range} onSelect={() => setDateRange(range)}>
-                        {dateRange === range && <Check className="size-3.5 text-brand-blue" />}{range}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <Button variant="outline" size="icon" aria-label="Refresh dashboard" title="Refresh dashboard" className="size-9 border-border bg-card/90" onClick={handleRefresh}>
-                  <Activity className={cn("size-4 text-brand-blue", refreshing && "animate-pulse")} />
-                </Button>
-              </div>
-            </div>
-          </section>
 
-          <section aria-labelledby="quick-actions-heading">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <div>
-                <h2 id="quick-actions-heading" className="text-sm font-semibold text-foreground">Quick actions</h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">Common pharmacy workflows</p>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-              {quickActions.map((item) => {
-                const ActionIcon = item.icon;
-                return (
+              {/* Right Side: Medical Illustration & Controls */}
+              <div className="flex shrink-0 flex-wrap items-center gap-3">
+                <MedicalWelcomeIllustration />
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" className="h-9.5 gap-2 rounded-xl border-border/80 bg-card/90 px-3.5 text-xs font-semibold shadow-2xs hover:bg-sky-soft/60">
+                        <CalendarDays className="size-3.5 text-brand-blue" />
+                        <span>{dateRange}</span>
+                        <ChevronDown className="size-3.5 text-muted-foreground" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="rounded-xl shadow-card">
+                      {["Today", "Last 7 days", "This month", "Custom dates"].map((range) => (
+                        <DropdownMenuItem key={range} onSelect={() => setDateRange(range)} className="text-xs">
+                          {dateRange === range && <Check className="mr-1.5 size-3.5 text-brand-blue" />}
+                          {range}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
                   <Button
-                    key={item.id}
-                    type="button"
                     variant="outline"
-                    onClick={() => setAction(item)}
-                    className="h-auto min-h-[54px] justify-start gap-2.5 border-border bg-card px-3 py-2.5 text-left text-xs font-medium leading-4 text-foreground shadow-none hover:border-brand-blue/25 hover:bg-sky-soft/60 hover:text-deep-blue"
+                    size="icon"
+                    aria-label="Refresh dashboard metrics"
+                    title="Refresh dashboard metrics"
+                    className="size-9.5 rounded-xl border-border/80 bg-card/90 shadow-2xs hover:bg-sky-soft/60"
+                    onClick={handleRefresh}
                   >
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-sky-soft text-brand-blue"><ActionIcon className="size-4" /></span>
-                    <span className="whitespace-normal">{item.label}</span>
+                    <Activity className={cn("size-4 text-brand-blue transition-transform", refreshing && "animate-spin")} />
                   </Button>
-                );
-              })}
+                </div>
+              </div>
             </div>
           </section>
 
-          <section aria-label="Pharmacy performance" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {metrics.map((metric) => <MetricCard key={metric.label} metric={metric} />)}
+          {/* 2. Refined KPI Cards (6 metrics preserved with sparklines & micro-indicators) */}
+          <section aria-label="Pharmacy performance metrics" className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+            {metrics.map((metric) => (
+              <MetricCard key={metric.label} metric={metric} />
+            ))}
           </section>
 
-          <section aria-label="Sales analytics" className="grid min-w-0 gap-4 2xl:grid-cols-[minmax(0,1.75fr)_minmax(300px,0.9fr)]">
+          {/* 3. Refined Quick Actions */}
+          <section aria-labelledby="quick-actions-heading" className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 id="quick-actions-heading" className="flex items-center gap-2 text-sm font-bold text-foreground">
+                  <span>Quick Actions</span>
+                  <span className="rounded-full bg-brand-blue/10 px-2 py-0.5 text-[10px] font-semibold text-brand-blue">Frequent Tasks</span>
+                </h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">Direct access to core pharmacy dispensing, inventory, and supplier workflows</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
+              {quickActions.map((item) => (
+                <QuickActionButton key={item.id} item={item} onSelect={() => setAction(item)} />
+              ))}
+            </div>
+          </section>
+
+          {/* 4. Lower Sections: Sales Analytics (Area Chart & Donut Chart) */}
+          <section aria-label="Sales analytics overview" className="grid min-w-0 gap-5 2xl:grid-cols-[minmax(0,1.75fr)_minmax(320px,0.95fr)]">
+            {/* Sales Overview Area Chart */}
             <Surface>
-              <div className="flex flex-wrap items-start justify-between gap-3 px-5 pb-1 pt-5 sm:px-6">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/60 px-5 pb-3.5 pt-5 sm:px-6">
                 <div>
-                  <h2 className="text-[15px] font-semibold text-foreground">Sales Overview</h2>
-                  <p className="mt-1 text-xs text-muted-foreground">Revenue movement · {dateRange.toLowerCase()}</p>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-[15px] font-bold text-foreground">Sales Overview</h2>
+                    <span className="rounded-full bg-sky-soft px-2 py-0.5 text-[10px] font-semibold text-brand-blue">Revenue Trend</span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Pharmacy billing volume · {dateRange.toLowerCase()}</p>
                 </div>
-                <div className="flex items-center gap-0.5 rounded-md bg-background p-1">
+                <div className="flex items-center gap-1 rounded-lg border border-border/70 bg-background/80 p-0.5">
                   {(["Daily", "Weekly", "Monthly", "Yearly"] as ChartRange[]).map((range) => (
                     <Button
                       type="button"
                       key={range}
-                      variant={chartRange === range ? "secondary" : "ghost"}
+                      variant="ghost"
+                      size="sm"
                       onClick={() => setChartRange(range)}
-                      className={cn("h-7 rounded px-2 text-[11px]", chartRange === range && "bg-card text-brand-blue shadow-sm")}
+                      className={cn(
+                        "h-7 rounded-md px-2.5 text-[11px] font-medium transition-all",
+                        chartRange === range ? "bg-card font-semibold text-brand-blue shadow-xs" : "text-muted-foreground hover:text-foreground",
+                      )}
                     >
                       {range}
                     </Button>
                   ))}
                 </div>
               </div>
-              <div className="flex items-center gap-2 px-5 pt-2 text-xs text-muted-foreground sm:px-6">
-                <span className="size-2 rounded-full bg-brand-blue" /> Revenue
-                <span className="ml-1 font-medium text-foreground">Rs. {chartData[chartRange][chartData[chartRange].length - 1]?.revenue.toLocaleString("en-PK")}</span>
-                <span className="ml-auto inline-flex items-center gap-1 text-success"><ArrowUpRight className="size-3.5" />12.5%</span>
+
+              {/* Chart Stats Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-4 px-5 pt-3.5 sm:px-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                    <span className="size-2.5 rounded-full bg-brand-blue" />
+                    <span>Total Period:</span>
+                    <span className="font-bold text-deep-blue">
+                      Rs. {chartData[chartRange][chartData[chartRange].length - 1]?.revenue.toLocaleString("en-PK")}
+                    </span>
+                  </div>
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-mint-soft px-2 py-0.5 text-[11px] font-semibold text-success">
+                    <ArrowUpRight className="size-3" />
+                    12.5% vs prev
+                  </span>
+                </div>
+                <div className="hidden text-xs text-muted-foreground sm:block">
+                  Avg. per ticket: <strong className="font-semibold text-foreground">Rs. 2,840</strong>
+                </div>
               </div>
-              <div className="h-[270px] w-full px-1 pb-4 pt-2 sm:h-[300px] sm:px-3">
+
+              {/* Chart Graphic */}
+              <div className="h-[270px] w-full px-2 pb-4 pt-2 sm:h-[300px] sm:px-4">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={chartData[chartRange]} margin={{ top: 12, right: 18, left: 6, bottom: 0 }}>
                     <defs>
-                      <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="var(--brand-blue)" stopOpacity={0.22} />
-                        <stop offset="100%" stopColor="var(--brand-blue)" stopOpacity={0.015} />
+                      <linearGradient id="salesDualGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--brand-blue)" stopOpacity={0.28} />
+                        <stop offset="50%" stopColor="var(--cyan-bright)" stopOpacity={0.12} />
+                        <stop offset="100%" stopColor="var(--brand-blue)" stopOpacity={0.01} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
+                    <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" opacity={0.6} />
                     <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} dy={9} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} tickFormatter={formatCompactCurrency} width={72} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} tickFormatter={formatCompactCurrency} width={68} />
                     <Tooltip
-                      cursor={{ stroke: "var(--brand-blue)", strokeDasharray: "4 4" }}
+                      cursor={{ stroke: "var(--brand-blue)", strokeDasharray: "4 4", strokeWidth: 1.5 }}
                       formatter={(value) => [`Rs. ${Number(value).toLocaleString("en-PK")}`, "Revenue"]}
-                      contentStyle={{ border: "1px solid var(--border)", borderRadius: "8px", background: "var(--popover)", color: "var(--popover-foreground)", boxShadow: "var(--elevation-soft)", fontSize: "12px" }}
+                      contentStyle={{
+                        border: "1px solid var(--border)",
+                        borderRadius: "12px",
+                        background: "var(--popover)",
+                        color: "var(--popover-foreground)",
+                        boxShadow: "var(--shadow-card)",
+                        fontSize: "12px",
+                      }}
                     />
-                    <Area type="monotone" dataKey="revenue" stroke="var(--brand-blue)" strokeWidth={2.5} fill="url(#salesGradient)" activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--card)", fill: "var(--brand-blue)" }} />
+                    <Area
+                      type="monotone"
+                      dataKey="revenue"
+                      stroke="var(--brand-blue)"
+                      strokeWidth={2.75}
+                      fill="url(#salesDualGradient)"
+                      activeDot={{ r: 5, strokeWidth: 2, stroke: "var(--card)", fill: "var(--cyan-bright)" }}
+                    />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </Surface>
 
+            {/* Sales by Category Donut Chart */}
             <Surface>
-              <div className="px-5 pb-0 pt-5 sm:px-6">
-                <h2 className="text-[15px] font-semibold text-foreground">Sales by Category</h2>
-                <p className="mt-1 text-xs text-muted-foreground">Share of today's transactions</p>
+              <div className="border-b border-border/60 px-5 pb-3.5 pt-5 sm:px-6">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-[15px] font-bold text-foreground">Sales by Category</h2>
+                  <span className="rounded-full bg-mint-soft px-2 py-0.5 text-[10px] font-semibold text-success">Active Mix</span>
+                </div>
+                <p className="mt-0.5 text-xs text-muted-foreground">Product share of today's pharmacy transactions</p>
               </div>
-              <div className="grid grid-cols-[minmax(140px,0.9fr)_minmax(100px,1fr)] items-center gap-1 px-3 pb-5 pt-2 sm:px-5">
+              <div className="grid grid-cols-[minmax(140px,0.9fr)_minmax(120px,1fr)] items-center gap-2 px-3 pb-5 pt-3 sm:px-5">
                 <div className="relative h-[220px] min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie data={categorySales} dataKey="amount" nameKey="name" innerRadius="66%" outerRadius="88%" paddingAngle={3} stroke="none">
-                        {categorySales.map((category) => <Cell key={category.name} fill={category.color} />)}
+                      <Pie data={categorySales} dataKey="amount" nameKey="name" innerRadius="64%" outerRadius="88%" paddingAngle={4} stroke="none">
+                        {categorySales.map((category) => (
+                          <Cell key={category.name} fill={category.color} />
+                        ))}
                       </Pie>
-                      <Tooltip formatter={(value) => [`${value}%`, "Sales share"]} contentStyle={{ border: "1px solid var(--border)", borderRadius: "8px", background: "var(--popover)", color: "var(--popover-foreground)", boxShadow: "var(--elevation-soft)", fontSize: "12px" }} />
+                      <Tooltip
+                        formatter={(value) => [`${value}%`, "Sales Volume"]}
+                        contentStyle={{
+                          border: "1px solid var(--border)",
+                          borderRadius: "10px",
+                          background: "var(--popover)",
+                          color: "var(--popover-foreground)",
+                          boxShadow: "var(--shadow-card)",
+                          fontSize: "12px",
+                        }}
+                      />
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-[22px] font-semibold text-foreground">100%</span>
-                    <span className="text-[10px] text-muted-foreground">category mix</span>
+                    <span className="text-[24px] font-bold tracking-tight text-foreground">100%</span>
+                    <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Category Mix</span>
                   </div>
                 </div>
-                <div className="space-y-3 pr-2">
+                <div className="space-y-2.5 pr-2">
                   {categorySales.map((category) => (
                     <div key={category.name} className="flex items-center justify-between gap-2 text-xs">
-                      <span className="flex min-w-0 items-center gap-2 text-muted-foreground"><span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: category.color }} />{category.name}</span>
-                      <span className="font-medium text-foreground">{category.amount}%</span>
+                      <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+                        <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: category.color }} />
+                        <span className="truncate font-medium text-foreground">{category.name}</span>
+                      </span>
+                      <span className="font-bold text-foreground">{category.amount}%</span>
                     </div>
                   ))}
                 </div>
@@ -758,225 +1015,449 @@ function Index() {
             </Surface>
           </section>
 
-          <section aria-label="Inventory insights" className="grid min-w-0 gap-4 xl:grid-cols-3">
+          {/* 5. Inventory & Expiry Health Vigilance (Low Stock, Expiring, Expired) */}
+          <section aria-label="Inventory health vigilance" className="grid min-w-0 gap-5 xl:grid-cols-3">
+            {/* Low Stock Medicines */}
             <Surface>
-              <SectionHeading title="Low Stock Medicines" subtitle="Items below their reorder threshold" action={<Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-brand-blue" onClick={() => setAction(quickActions[3] ?? null)}>Create PO<ArrowRight className="size-3.5" /></Button>} />
-              <div className="divide-y divide-border px-5">
+              <SectionHeading
+                title="Low Stock Medicines"
+                subtitle="Items below minimum reorder threshold"
+                badge={<Badge variant="outline" className="border-warning/30 bg-warning/10 text-[10px] font-bold text-warning">3 Critical</Badge>}
+                action={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 gap-1 rounded-lg px-2 text-xs font-semibold text-brand-blue hover:bg-sky-soft"
+                    onClick={() => setAction(quickActions[3] ?? null)}
+                  >
+                    <span>Create PO</span>
+                    <ArrowRight className="size-3.5" />
+                  </Button>
+                }
+              />
+              <div className="divide-y divide-border/70 px-5">
                 {lowStock.map((item) => {
                   const stockLevel = Math.round((item.quantity / item.minimum) * 100);
                   return (
                     <div key={item.name} className="py-3.5">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="truncate text-xs font-medium text-foreground">{item.name}</p>
-                          <p className="mt-1 text-[11px] text-muted-foreground">{item.category}</p>
+                          <p className="truncate text-xs font-bold text-foreground">{item.name}</p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">{item.category}</p>
                         </div>
-                        <Badge variant="outline" className="shrink-0 border-warning/25 bg-warning/10 px-2 text-[10px] font-medium text-warning">Low stock</Badge>
+                        <Badge variant="outline" className="shrink-0 border-warning/30 bg-warning/10 px-2 text-[10px] font-semibold text-warning">
+                          Low stock
+                        </Badge>
                       </div>
                       <div className="mt-2.5 flex items-center justify-between gap-3 text-[11px]">
-                        <span className="text-muted-foreground">On hand <strong className="font-semibold text-foreground">{item.quantity}</strong> / {item.minimum}</span>
-                        <span className="text-muted-foreground">{stockLevel}%</span>
+                        <span className="text-muted-foreground">
+                          On hand: <strong className="font-bold text-foreground">{item.quantity}</strong> / {item.minimum} min
+                        </span>
+                        <span className="font-semibold text-warning">{stockLevel}%</span>
                       </div>
-                      <Progress value={stockLevel} className="mt-2 h-1.5 bg-warning/15" />
+                      <Progress value={stockLevel} className="mt-1.5 h-1.5 bg-warning/15" />
                     </div>
                   );
                 })}
               </div>
             </Surface>
 
+            {/* Expiring Medicines */}
             <Surface>
-              <SectionHeading title="Expiring Medicines" subtitle="Upcoming batch expiries" action={<Badge variant="outline" className="border-warning/25 bg-warning/10 text-[10px] font-medium text-warning">3 batches</Badge>} />
-              <div className="divide-y divide-border px-5">
+              <SectionHeading
+                title="Expiring Medicines"
+                subtitle="Batches reaching expiry within 30 days"
+                badge={<Badge variant="outline" className="border-warning/30 bg-warning/10 text-[10px] font-bold text-warning">3 Batches</Badge>}
+              />
+              <div className="divide-y divide-border/70 px-5">
                 {expiringItems.map((item) => (
                   <div className="py-3.5" key={item.batch}>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-medium text-foreground">{item.name}</p>
-                        <p className="mt-1 text-[11px] text-muted-foreground">Batch {item.batch} · {item.quantity} units</p>
+                        <p className="truncate text-xs font-bold text-foreground">{item.name}</p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">Batch {item.batch} · {item.quantity} units</p>
                       </div>
-                      <Badge variant="outline" className={cn("shrink-0 px-2 text-[10px] font-medium", item.days <= 10 ? "border-danger/20 bg-danger/10 text-danger" : "border-warning/20 bg-warning/10 text-warning")}>{item.days} days</Badge>
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          "shrink-0 gap-1 px-2 text-[10px] font-semibold",
+                          item.days <= 10 ? "border-danger/25 bg-danger/10 text-danger" : "border-warning/25 bg-warning/10 text-warning",
+                        )}
+                      >
+                        <Clock className="size-3" />
+                        {item.days} days
+                      </Badge>
                     </div>
-                    <p className="mt-2 text-[11px] text-muted-foreground">Expires {item.expiry}</p>
+                    <p className="mt-2 text-[11px] text-muted-foreground">
+                      Expiry date: <span className="font-medium text-foreground">{item.expiry}</span>
+                    </p>
                   </div>
                 ))}
               </div>
             </Surface>
 
+            {/* Expired Stock Alerts */}
             <Surface>
-              <SectionHeading title="Expired Stock" subtitle="Remove from sale immediately" action={<Badge variant="outline" className="border-danger/20 bg-danger/10 text-[10px] font-medium text-danger">Critical</Badge>} />
-              <div className="divide-y divide-border px-5">
+              <SectionHeading
+                title="Expired Stock Alerts"
+                subtitle="Items to remove immediately from shelves"
+                badge={<Badge variant="outline" className="border-danger/30 bg-danger/10 text-[10px] font-bold text-danger">Quarantine</Badge>}
+              />
+              <div className="divide-y divide-border/70 px-5">
                 {expiredItems.map((item) => (
                   <div className="py-3.5" key={item.batch}>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-medium text-foreground">{item.name}</p>
-                        <p className="mt-1 text-[11px] text-muted-foreground">Batch {item.batch} · {item.quantity} units</p>
+                        <p className="truncate text-xs font-bold text-foreground">{item.name}</p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">Batch {item.batch} · {item.quantity} units</p>
                       </div>
-                      <Badge variant="outline" className="shrink-0 border-danger/20 bg-danger/10 px-2 text-[10px] font-medium text-danger">Expired</Badge>
+                      <Badge variant="outline" className="shrink-0 border-danger/30 bg-danger/10 px-2 text-[10px] font-bold text-danger">
+                        Expired
+                      </Badge>
                     </div>
-                    <p className="mt-2 text-[11px] text-muted-foreground">Expiry date <span className="font-medium text-danger">{item.expiry}</span></p>
+                    <p className="mt-2 text-[11px] text-muted-foreground">
+                      Expired on: <span className="font-semibold text-danger">{item.expiry}</span>
+                    </p>
                   </div>
                 ))}
               </div>
-              <div className="mx-5 mb-4 flex items-start gap-2 rounded-md bg-danger/5 px-3 py-2.5 text-[11px] leading-4 text-muted-foreground">
-                <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-danger" />
-                Isolate expired batches and record their disposal.
+              <div className="mx-5 mb-4 mt-2 flex items-start gap-2.5 rounded-xl border border-danger/20 bg-danger/5 p-3 text-[11px] leading-4 text-muted-foreground">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" />
+                <div className="min-w-0">
+                  <span className="font-semibold text-danger">Mandatory Protocol: </span>
+                  Isolate expired batches from active dispensing and record disposal in the waste register.
+                </div>
               </div>
             </Surface>
           </section>
 
-          <section aria-label="Purchasing and recent sales" className="grid min-w-0 gap-4 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1.85fr)]">
-            <Surface className="min-w-0">
+          {/* 6. Operations & Procurement (Top-Selling Medicines & Purchase Order Overview) */}
+          <section aria-label="Operations and procurement" className="grid min-w-0 gap-5 lg:grid-cols-2">
+            {/* Top-Selling Medicines */}
+            <Surface>
               <SectionHeading
-                title="Purchase Orders"
-                subtitle="Recently updated orders"
-                action={<Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-brand-blue" onClick={() => toast.info("Purchase Orders will be available in a future module.")}>View all<ArrowRight className="size-3.5" /></Button>}
+                title="Top-Selling Medicines"
+                subtitle="Best-performing formulations by sales volume"
+                badge={<Badge variant="outline" className="border-brand-blue/25 bg-sky-soft text-[10px] font-bold text-brand-blue">Top 5</Badge>}
               />
-              <div className="divide-y divide-border px-5">
-                {purchaseOrders.map((order) => (
-                  <div key={order.number} className="py-3.5">
-                    <div className="flex items-start justify-between gap-3">
+              <div className="divide-y divide-border/70 px-5">
+                {topSellingMedicines.map((med) => (
+                  <div key={med.name} className="flex items-center justify-between gap-3 py-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-sky-soft text-xs font-bold text-brand-blue">
+                        #{med.rank}
+                      </span>
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-brand-blue">#{order.number}</p>
-                        <p className="mt-1 truncate text-xs text-foreground">{order.supplier}</p>
+                        <p className="truncate text-xs font-bold text-foreground">{med.name} <span className="font-normal text-muted-foreground">{med.dosage}</span></p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">{med.category} · {med.manufacturer}</p>
                       </div>
-                      <StatusBadge status={order.status} />
                     </div>
-                    <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted-foreground">
-                      <span>Ordered {order.date}</span><span>Expected {order.delivery}</span><span>{order.items} items</span>
+                    <div className="text-right shrink-0">
+                      <p className="text-xs font-bold text-foreground">{med.revenue}</p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">{med.unitsSold} units sold</p>
                     </div>
                   </div>
                 ))}
               </div>
             </Surface>
 
-            <Surface className="min-w-0 overflow-hidden">
+            {/* Purchase Order Overview */}
+            <Surface>
+              <SectionHeading
+                title="Purchase Order Overview"
+                subtitle="Recently placed supplier procurement orders"
+                badge={<Badge variant="outline" className="border-brand-blue/25 bg-sky-soft text-[10px] font-bold text-brand-blue">4 Active</Badge>}
+                action={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 gap-1 rounded-lg px-2 text-xs font-semibold text-brand-blue hover:bg-sky-soft"
+                    onClick={() => toast.info("Purchase Orders module will be available in a future update.")}
+                  >
+                    <span>View all</span>
+                    <ArrowRight className="size-3.5" />
+                  </Button>
+                }
+              />
+              <div className="divide-y divide-border/70 px-5">
+                {purchaseOrders.map((order) => (
+                  <div key={order.number} className="py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-brand-blue">#{order.number}</span>
+                          <span className="text-[11px] text-muted-foreground">· {order.items} items</span>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs font-semibold text-foreground">{order.supplier}</p>
+                      </div>
+                      <StatusBadge status={order.status} />
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+                      <span>Ordered: <strong className="font-medium text-foreground">{order.date}</strong></span>
+                      <span>Expected delivery: <strong className="font-medium text-foreground">{order.delivery}</strong></span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Surface>
+          </section>
+
+          {/* 7. Transactions & Stock Audit (Recent Sales Table & Recent Stock Movements) */}
+          <section aria-label="Transactions and stock audit" className="grid min-w-0 gap-5 2xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1.15fr)]">
+            {/* Recent Sales Table */}
+            <Surface className="overflow-hidden">
               <SectionHeading
                 title="Recent Sales"
-                subtitle="Latest completed transactions"
-                action={<Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-brand-blue" onClick={() => toast.info("Sales History will be available in a future module.")}>Sales history<ArrowRight className="size-3.5" /></Button>}
+                subtitle="Latest completed patient and OTC transactions"
+                badge={<Badge variant="outline" className="border-brand-blue/25 bg-sky-soft text-[10px] font-bold text-brand-blue">Live Ledger</Badge>}
+                action={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 gap-1 rounded-lg px-2 text-xs font-semibold text-brand-blue hover:bg-sky-soft"
+                    onClick={() => toast.info("Sales History will be available in a future module.")}
+                  >
+                    <span>Full history</span>
+                    <ArrowRight className="size-3.5" />
+                  </Button>
+                }
               />
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[670px] border-collapse text-left">
+                <table className="w-full min-w-[620px] border-collapse text-left">
                   <thead>
-                    <tr className="border-y border-border bg-background/70 text-[10px] font-medium uppercase tracking-[0.04em] text-muted-foreground">
+                    <tr className="border-y border-border/80 bg-background/80 text-[10px] font-bold uppercase tracking-[0.05em] text-muted-foreground">
                       <th className="px-5 py-2.5">Invoice</th>
                       <th className="px-3 py-2.5">Customer</th>
-                      <th className="px-3 py-2.5">Cashier · Date</th>
+                      <th className="px-3 py-2.5">Cashier · Time</th>
                       <th className="px-3 py-2.5 text-right">Total</th>
                       <th className="px-5 py-2.5 text-right">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody className="divide-y divide-border/60">
                     {recentSales.map((sale) => (
-                      <tr key={sale.invoice} className="text-xs transition-colors hover:bg-sky-soft/35">
-                        <td className="whitespace-nowrap px-5 py-3.5">
-                          <Button variant="link" className="h-auto p-0 text-xs font-medium text-brand-blue" onClick={() => setSelectedInvoice(sale)}>{sale.invoice}</Button>
+                      <tr key={sale.invoice} className="text-xs transition-colors hover:bg-sky-soft/40">
+                        <td className="whitespace-nowrap px-5 py-3">
+                          <Button
+                            variant="link"
+                            className="h-auto p-0 text-xs font-bold text-brand-blue hover:underline"
+                            onClick={() => setSelectedInvoice(sale)}
+                          >
+                            {sale.invoice}
+                          </Button>
                         </td>
-                        <td className="px-3 py-3.5">
-                          <div className="flex items-center gap-2">
-                            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sky-soft text-[9px] font-semibold text-deep-blue">{sale.initials}</span>
+                        <td className="px-3 py-3">
+                          <div className="flex items-center gap-2.5">
+                            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-sky-soft text-[10px] font-bold text-deep-blue">
+                              {sale.initials}
+                            </span>
                             <span className="whitespace-nowrap font-medium text-foreground">{sale.customer}</span>
                           </div>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-3.5">
-                          <span className="block text-foreground">{sale.cashier}</span>
-                          <span className="mt-0.5 block text-[10px] text-muted-foreground">{sale.time}</span>
+                        <td className="whitespace-nowrap px-3 py-3">
+                          <span className="block font-medium text-foreground">{sale.cashier}</span>
+                          <span className="block text-[10px] text-muted-foreground">{sale.time}</span>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-3.5 text-right font-medium text-foreground">{sale.total}</td>
-                        <td className="whitespace-nowrap px-5 py-3.5 text-right"><PaymentBadge status={sale.status} /></td>
+                        <td className="whitespace-nowrap px-3 py-3 text-right font-bold text-foreground">{sale.total}</td>
+                        <td className="whitespace-nowrap px-5 py-3 text-right">
+                          <PaymentBadge status={sale.status} />
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <div className="flex items-center justify-between gap-3 px-5 py-3 text-[11px] text-muted-foreground">
-                <span>Showing 4 recent transactions</span>
-                <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-[11px] text-brand-blue" onClick={() => toast.info("Sales History will be available in a future module.")}>View all<ArrowRight className="size-3" /></Button>
+              <div className="flex items-center justify-between border-t border-border/60 px-5 py-3 text-[11px] text-muted-foreground">
+                <span>Showing 5 recent sales transactions</span>
+                <span className="font-medium text-brand-blue">Click any invoice to view ticket</span>
+              </div>
+            </Surface>
+
+            {/* Recent Stock Movements */}
+            <Surface>
+              <SectionHeading
+                title="Recent Stock Movements"
+                subtitle="Live audit trail of inventory inward, sales and discards"
+                badge={<Badge variant="outline" className="border-brand-blue/25 bg-sky-soft text-[10px] font-bold text-brand-blue">Audit Log</Badge>}
+              />
+              <div className="divide-y divide-border/70 px-5">
+                {recentStockMovements.map((move) => {
+                  const isStockIn = move.type === "Stock In";
+                  const isQuarantined = move.type === "Quarantined";
+                  return (
+                    <div key={move.id} className="py-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <span
+                            className={cn(
+                              "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg",
+                              isStockIn
+                                ? "bg-mint-soft text-success"
+                                : isQuarantined
+                                ? "bg-danger/10 text-danger"
+                                : "bg-sky-soft text-brand-blue",
+                            )}
+                          >
+                            {isStockIn ? (
+                              <ArrowDownRight className="size-3.5" />
+                            ) : isQuarantined ? (
+                              <AlertTriangle className="size-3.5" />
+                            ) : (
+                              <ArrowUpRight className="size-3.5" />
+                            )}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-bold text-foreground">{move.medicine}</p>
+                            <p className="mt-0.5 text-[11px] text-muted-foreground">Batch {move.batch} · {move.destination}</p>
+                          </div>
+                        </div>
+                        <span
+                          className={cn(
+                            "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold",
+                            isStockIn
+                              ? "bg-mint-soft text-success"
+                              : isQuarantined
+                              ? "bg-danger/10 text-danger"
+                              : "bg-sky-soft text-brand-blue",
+                          )}
+                        >
+                          {move.quantity}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex items-center justify-between text-[10px] text-muted-foreground pl-9.5">
+                        <span>{move.timestamp}</span>
+                        <span>Logged by: {move.user}</span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </Surface>
           </section>
 
-          <footer className="flex flex-col gap-1 border-t border-border pt-4 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-            <span>MediFlow ERP <span aria-hidden="true">·</span> Pharmacy operations at a glance</span>
-            <span>Sample dashboard data · PKR</span>
+          {/* Footer */}
+          <footer className="flex flex-col gap-2 border-t border-border/80 pt-4 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-foreground">MediFlow ERP</span>
+              <span>·</span>
+              <span>Healthcare Pharmacy Management Suite</span>
+            </div>
+            <span>Operational currency: PKR (Rs.) · All data synced</span>
           </footer>
         </main>
       </div>
 
+      {/* Quick Action Dialog */}
       <Dialog open={action !== null} onOpenChange={(open) => !open && closeAction()}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[440px]">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[440px] rounded-2xl">
           <DialogHeader>
-            <DialogTitle>{action?.label ?? "Quick action"}</DialogTitle>
-            <DialogDescription>
-              {action?.id === "alerts" ? "Review the items that need attention at your pharmacy." : "Enter the details below to prepare this action."}
+            <DialogTitle className="text-base font-bold text-foreground">{action?.label ?? "Quick Action"}</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              {action?.id === "alerts"
+                ? "Review pharmacy stock and expiry items requiring urgent attention."
+                : "Fill in the required information below to proceed with this workflow."}
             </DialogDescription>
           </DialogHeader>
           {action?.id === "alerts" ? (
-            <div className="space-y-2 py-1">
-              <AlertRow title="2 expired batches" detail="Remove expired stock from active inventory." tone="danger" />
-              <AlertRow title="3 medicines below minimum" detail="Review low-stock items before the next order." tone="warning" />
-              <AlertRow title="3 batches expiring soon" detail="The earliest batch expires in 8 days." tone="warning" />
+            <div className="space-y-2 py-2">
+              <AlertRow title="2 Expired Batches in Storage" detail="Doxycycline (14 units) and Metformin (23 units) must be disposed." tone="danger" />
+              <AlertRow title="3 Medicines Below Reorder Threshold" detail="Amoxicillin, Cetirizine, and Azithromycin require new PO." tone="warning" />
+              <AlertRow title="3 Batches Expiring Within 30 Days" detail="Earliest batch (Omeprazole MF24081) expires in 8 days." tone="warning" />
             </div>
           ) : (
-            <form onSubmit={handleActionSubmit} className="space-y-4">
+            <form onSubmit={handleActionSubmit} className="space-y-4 pt-1">
               {action?.fields.map((field, index) => (
-                <label key={field} className="block space-y-1.5 text-xs font-medium text-foreground">
-                  {field}
+                <label key={field} className="block space-y-1.5 text-xs font-semibold text-foreground">
+                  <span>{field}</span>
                   {action.id === "upload" && index === 1 ? (
-                    <Input aria-label={field} placeholder={field} required className="h-10" />
+                    <Input aria-label={field} placeholder={field} required className="h-10 rounded-xl" />
                   ) : action.id === "upload" && index === 0 ? (
-                    <Input aria-label={field} placeholder={field} required className="h-10" />
+                    <Input aria-label={field} placeholder={field} required className="h-10 rounded-xl" />
                   ) : (
-                    <Input aria-label={field} placeholder={field} required className="h-10" type={field.toLowerCase().includes("price") || field.toLowerCase().includes("amount") || field.toLowerCase().includes("quantity") || field.toLowerCase().includes("items") ? "number" : "text"} />
+                    <Input
+                      aria-label={field}
+                      placeholder={field}
+                      required
+                      className="h-10 rounded-xl"
+                      type={
+                        field.toLowerCase().includes("price") ||
+                        field.toLowerCase().includes("amount") ||
+                        field.toLowerCase().includes("quantity") ||
+                        field.toLowerCase().includes("items")
+                          ? "number"
+                          : "text"
+                      }
+                    />
                   )}
                 </label>
               ))}
               {action?.id === "upload" && (
-                <label className="block space-y-1.5 text-xs font-medium text-foreground">
-                  Invoice file
-                  <Input aria-label="Invoice file" type="file" accept=".pdf,.png,.jpg,.jpeg" className="h-10 pt-2 text-xs" />
+                <label className="block space-y-1.5 text-xs font-semibold text-foreground">
+                  <span>Invoice File Attachment</span>
+                  <Input aria-label="Invoice file" type="file" accept=".pdf,.png,.jpg,.jpeg" className="h-10 rounded-xl pt-2 text-xs" />
                 </label>
               )}
               <DialogFooter className="pt-2">
-                <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-                <Button type="submit">Continue</Button>
+                <DialogClose asChild>
+                  <Button type="button" variant="outline" className="rounded-xl">Cancel</Button>
+                </DialogClose>
+                <Button type="submit" className="rounded-xl bg-brand-blue hover:bg-deep-blue text-white">Save & Continue</Button>
               </DialogFooter>
             </form>
           )}
         </DialogContent>
       </Dialog>
 
+      {/* Invoice Details Dialog */}
       <Dialog open={selectedInvoice !== null} onOpenChange={(open) => !open && setSelectedInvoice(null)}>
-        <DialogContent className="sm:max-w-[420px]">
+        <DialogContent className="sm:max-w-[420px] rounded-2xl">
           <DialogHeader>
-            <DialogTitle>Invoice {selectedInvoice?.invoice}</DialogTitle>
-            <DialogDescription>Transaction details for this pharmacy sale.</DialogDescription>
+            <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
+              <span>Invoice {selectedInvoice?.invoice}</span>
+              <PaymentBadge status={selectedInvoice?.status ?? "Paid"} />
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">Transaction details recorded at Central Pharmacy POS.</DialogDescription>
           </DialogHeader>
           {selectedInvoice && (
-            <div className="space-y-3 py-1">
-              <DetailRow label="Customer" value={selectedInvoice.customer} />
-              <DetailRow label="Cashier" value={selectedInvoice.cashier} />
-              <DetailRow label="Date" value={selectedInvoice.time} />
-              <DetailRow label="Payment" value={selectedInvoice.status} />
-              <div className="flex items-center justify-between border-t border-border pt-3 text-sm font-semibold"><span>Total</span><span>{selectedInvoice.total}</span></div>
+            <div className="space-y-3 py-2 text-xs">
+              <DetailRow label="Customer Name" value={selectedInvoice.customer} />
+              <DetailRow label="Cashier On Duty" value={selectedInvoice.cashier} />
+              <DetailRow label="Timestamp" value={selectedInvoice.time} />
+              <DetailRow label="Items Count" value={`${selectedInvoice.itemsCount ?? 3} items`} />
+              <DetailRow label="Payment Status" value={selectedInvoice.status} />
+              <div className="flex items-center justify-between border-t border-border/80 pt-3 text-sm font-bold">
+                <span>Grand Total</span>
+                <span className="text-brand-blue">{selectedInvoice.total}</span>
+              </div>
             </div>
           )}
-          <DialogFooter><DialogClose asChild><Button variant="outline">Close</Button></DialogClose></DialogFooter>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline" className="rounded-xl">Close</Button>
+            </DialogClose>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
+      {/* Help Modal */}
       <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
-        <DialogContent className="sm:max-w-[420px]">
+        <DialogContent className="sm:max-w-[440px] rounded-2xl">
           <DialogHeader>
-            <DialogTitle>MediFlow help</DialogTitle>
-            <DialogDescription>Quick support for your pharmacy dashboard.</DialogDescription>
+            <DialogTitle className="text-base font-bold text-foreground">MediFlow ERP Help & Guide</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">Quick assistance for your clinical pharmacy management dashboard.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 text-sm text-muted-foreground">
-            <p>Use the left menu to open a pharmacy module. Items marked for future release are navigation placeholders in this dashboard preview.</p>
-            <p>For assistance, contact your MediFlow administrator.</p>
+          <div className="space-y-3 text-xs leading-relaxed text-muted-foreground">
+            <p>
+              Use the sidebar to navigate between operational modules. The current view provides an integrated summary of daily sales, low stock alerts, upcoming expirations, and supplier purchase orders.
+            </p>
+            <p>
+              For system technical assistance or user access modifications, please contact your pharmacy IT administrator.
+            </p>
           </div>
-          <DialogFooter><DialogClose asChild><Button variant="outline">Close</Button></DialogClose></DialogFooter>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline" className="rounded-xl">Close</Button>
+            </DialogClose>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -985,44 +1466,219 @@ function Index() {
   );
 }
 
+// -------------------------------------------------------------
+// UI Helper Components
+// -------------------------------------------------------------
+
 function MetricCard({ metric }: { metric: (typeof metrics)[number] }) {
   const MetricIcon = metric.icon;
-  const toneClasses: Record<string, string> = {
-    blue: "bg-sky-soft text-brand-blue",
-    cyan: "bg-cyan-bright/15 text-deep-blue",
-    green: "bg-mint-soft text-success",
-    mint: "bg-mint-soft text-success",
-    orange: "bg-warning/15 text-warning",
+
+  const toneClasses: Record<string, { container: string; icon: string }> = {
+    blue: {
+      container: "border-brand-blue/20 bg-sky-soft/90",
+      icon: "text-brand-blue",
+    },
+    cyan: {
+      container: "border-cyan-bright/30 bg-cyan-bright/15",
+      icon: "text-deep-blue",
+    },
+    green: {
+      container: "border-success/25 bg-mint-soft/90",
+      icon: "text-success",
+    },
+    mint: {
+      container: "border-success/25 bg-mint-soft/90",
+      icon: "text-success",
+    },
+    orange: {
+      container: "border-warning/30 bg-warning/15",
+      icon: "text-warning",
+    },
   };
+
+  const style = toneClasses[metric.tone] ?? toneClasses.blue;
+
   return (
-    <article className="min-w-0 rounded-lg border border-border bg-card p-4 shadow-soft transition-shadow hover:shadow-md sm:p-5">
+    <article className="group min-w-0 rounded-2xl border border-border/80 bg-card p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-blue/30 hover:shadow-card-hover flex flex-col justify-between">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-xs font-medium text-muted-foreground">{metric.label}</p>
-          <p className="mt-2 text-[21px] font-semibold leading-7 text-foreground sm:text-[23px]">{metric.value}</p>
+          <p className="truncate text-xs font-semibold text-muted-foreground">{metric.label}</p>
+          <p className="mt-2 text-[22px] sm:text-[24px] font-bold tracking-tight text-foreground">{metric.value}</p>
         </div>
-        <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-md", toneClasses[metric.tone])}>
-          <MetricIcon className="size-[17px]" aria-hidden="true" />
+        <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl border shadow-2xs transition-transform duration-200 group-hover:scale-105", style.container, style.icon)}>
+          <MetricIcon className="size-[18px]" aria-hidden="true" />
         </span>
       </div>
-      <div className="mt-3 flex min-h-5 flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px]">
-        {metric.change && <span className="inline-flex items-center gap-0.5 font-semibold text-success">{metric.direction === "down" ? <ArrowDownRight className="size-3" /> : <ArrowUpRight className="size-3" />}{metric.change}</span>}
-        <span className="text-muted-foreground">{metric.detail}</span>
+
+      <div className="mt-3.5 flex items-center justify-between border-t border-border/50 pt-2.5 text-[11px]">
+        <div className="flex items-center gap-1.5 truncate">
+          {metric.change && (
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-mint-soft px-2 py-0.5 font-bold text-success border border-success/15">
+              {metric.direction === "down" ? <ArrowDownRight className="size-3" /> : <ArrowUpRight className="size-3" />}
+              {metric.change}
+            </span>
+          )}
+          <span className="truncate text-muted-foreground">{metric.detail}</span>
+        </div>
+        <MiniSparkline data={metric.sparkline} tone={metric.tone} />
       </div>
     </article>
   );
 }
 
-function Surface({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <section className={cn("min-w-0 rounded-lg border border-border bg-card shadow-soft", className)}>{children}</section>;
+function MiniSparkline({ data, tone }: { data: number[]; tone: string }) {
+  const min = Math.min(...data);
+  const max = Math.max(...data);
+  const range = max - min || 1;
+  const width = 76;
+  const height = 24;
+  const padding = 2;
+
+  const points = data.map((val, idx) => {
+    const x = padding + (idx / (data.length - 1)) * (width - padding * 2);
+    const y = height - padding - ((val - min) / range) * (height - padding * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+
+  const pathD = `M ${points.join(" L ")}`;
+  const areaD = `M ${points[0]} L ${points.join(" L ")} L ${width - padding},${height} L ${padding},${height} Z`;
+
+  const strokeColors: Record<string, string> = {
+    blue: "var(--brand-blue)",
+    cyan: "var(--cyan-bright)",
+    green: "var(--success)",
+    mint: "var(--success)",
+    orange: "var(--warning)",
+  };
+
+  const stroke = strokeColors[tone] ?? "var(--brand-blue)";
+  const gradientId = `spark-${tone}`;
+
+  return (
+    <div className="relative shrink-0 overflow-hidden" style={{ width, height }}>
+      <svg width={width} height={height} className="overflow-visible" aria-hidden="true">
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={stroke} stopOpacity={0.25} />
+            <stop offset="100%" stopColor={stroke} stopOpacity={0.0} />
+          </linearGradient>
+        </defs>
+        <path d={areaD} fill={`url(#${gradientId})`} />
+        <path d={pathD} fill="none" stroke={stroke} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
+  );
 }
 
-function SectionHeading({ title, subtitle, action }: { title: string; subtitle: string; action?: React.ReactNode }) {
+function QuickActionButton({
+  item,
+  onSelect,
+}: {
+  item: (typeof quickActions)[number];
+  onSelect: () => void;
+}) {
+  const ActionIcon = item.icon;
+
+  const toneBg: Record<string, string> = {
+    blue: "bg-brand-blue/10 text-brand-blue border-brand-blue/20",
+    cyan: "bg-cyan-bright/15 text-deep-blue border-cyan-bright/25",
+    mint: "bg-mint-soft text-success border-success/20",
+    indigo: "bg-sky-soft text-brand-blue border-brand-blue/20",
+    sky: "bg-sky-soft/90 text-deep-blue border-sky-200/60",
+    orange: "bg-warning/15 text-warning border-warning/25",
+  };
+
   return (
-    <div className="flex min-h-[76px] items-start justify-between gap-3 px-5 pb-3 pt-5 sm:px-6">
+    <button
+      type="button"
+      onClick={onSelect}
+      className="group relative flex h-auto min-h-[60px] w-full items-center gap-3 rounded-xl border border-border/80 bg-card p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-blue/35 hover:bg-sky-soft/25 hover:shadow-card-hover active:scale-[0.99]"
+    >
+      <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl border shadow-2xs transition-transform duration-200 group-hover:scale-105", toneBg[item.tone])}>
+        <ActionIcon className="size-[18px]" aria-hidden="true" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <span className="block truncate text-xs font-bold text-foreground transition-colors group-hover:text-deep-blue">
+          {item.label}
+        </span>
+        <span className="block truncate text-[10px] text-muted-foreground">{item.subtitle}</span>
+      </div>
+      <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground/40 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:text-brand-blue" />
+    </button>
+  );
+}
+
+function MedicalWelcomeIllustration() {
+  return (
+    <div className="relative hidden shrink-0 items-center justify-center lg:flex" aria-hidden="true">
+      <div className="relative flex size-20 items-center justify-center rounded-2xl border border-brand-blue/20 bg-card/85 shadow-card backdrop-blur-sm">
+        <div className="absolute -inset-1 rounded-2xl bg-gradient-to-tr from-brand-blue/15 to-cyan-bright/20 blur-sm" />
+        <svg viewBox="0 0 72 72" className="relative size-14 drop-shadow-sm">
+          <defs>
+            <linearGradient id="medCrossGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="var(--brand-blue)" />
+              <stop offset="100%" stopColor="var(--cyan-bright)" />
+            </linearGradient>
+            <linearGradient id="pillGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="var(--cyan-bright)" />
+              <stop offset="100%" stopColor="#38bdf8" />
+            </linearGradient>
+          </defs>
+          <rect x="29" y="14" width="14" height="44" rx="4" fill="url(#medCrossGrad)" fillOpacity="0.18" />
+          <rect x="14" y="29" width="44" height="14" rx="4" fill="url(#medCrossGrad)" fillOpacity="0.18" />
+          <path
+            d="M 16 36 L 27 36 L 31 22 L 37 50 L 42 32 L 46 38 L 56 36"
+            fill="none"
+            stroke="url(#medCrossGrad)"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <g transform="translate(42, 12) rotate(35)">
+            <rect x="0" y="0" width="16" height="8" rx="4" fill="url(#pillGrad)" opacity="0.9" />
+            <path d="M 8 0 L 8 8" stroke="#ffffff" strokeWidth="1" strokeOpacity="0.8" />
+          </g>
+          <circle cx="18" cy="18" r="2.5" fill="var(--cyan-bright)" opacity="0.8" />
+          <circle cx="54" cy="54" r="2" fill="var(--brand-blue)" opacity="0.6" />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+function Surface({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={cn("min-w-0 rounded-2xl border border-border/80 bg-card p-0 shadow-card transition-all duration-200 hover:shadow-card-hover", className)}>
+      {children}
+    </section>
+  );
+}
+
+function SectionHeading({
+  title,
+  subtitle,
+  badge,
+  action,
+}: {
+  title: string;
+  subtitle: string;
+  badge?: React.ReactNode;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-h-[68px] items-start justify-between gap-3 border-b border-border/60 px-5 pb-3.5 pt-5 sm:px-6">
       <div className="min-w-0">
-        <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>
-        <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-[15px] font-bold text-foreground">{title}</h2>
+          {badge}
+        </div>
+        <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
       </div>
       {action}
     </div>
@@ -1031,26 +1687,50 @@ function SectionHeading({ title, subtitle, action }: { title: string; subtitle: 
 
 function StatusBadge({ status }: { status: string }) {
   const classes: Record<string, string> = {
-    Ordered: "border-brand-blue/20 bg-sky-soft text-deep-blue",
-    "Partially Received": "border-warning/20 bg-warning/10 text-warning",
-    Completed: "border-success/20 bg-mint-soft text-success",
+    Ordered: "border-brand-blue/30 bg-sky-soft text-deep-blue",
+    "Partially Received": "border-warning/30 bg-warning/10 text-warning",
+    Completed: "border-success/30 bg-mint-soft text-success",
   };
-  return <Badge variant="outline" className={cn("shrink-0 px-2 py-0.5 text-[10px] font-medium", classes[status] ?? "")}>{status}</Badge>;
+  return <Badge variant="outline" className={cn("shrink-0 px-2.5 py-0.5 text-[10px] font-bold rounded-full", classes[status] ?? "")}>{status}</Badge>;
 }
 
 function PaymentBadge({ status }: { status: Sale["status"] }) {
-  return <Badge variant="outline" className={cn("px-2 py-0.5 text-[10px] font-medium", status === "Paid" ? "border-success/20 bg-mint-soft text-success" : "border-warning/20 bg-warning/10 text-warning")}>{status}</Badge>;
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        "rounded-full px-2.5 py-0.5 text-[10px] font-bold",
+        status === "Paid" ? "border-success/30 bg-mint-soft text-success" : "border-warning/30 bg-warning/10 text-warning",
+      )}
+    >
+      {status}
+    </Badge>
+  );
 }
 
-function NotificationItem({ title, description, tone }: { title: string; description: string; tone: "warning" | "danger" | "success" }) {
-  const toneClass = tone === "danger" ? "bg-danger/10 text-danger" : tone === "success" ? "bg-mint-soft text-success" : "bg-warning/10 text-warning";
+function NotificationItem({
+  title,
+  description,
+  tone,
+}: {
+  title: string;
+  description: string;
+  tone: "warning" | "danger" | "success";
+}) {
+  const toneClass =
+    tone === "danger"
+      ? "bg-danger/10 text-danger border border-danger/20"
+      : tone === "success"
+      ? "bg-mint-soft text-success border border-success/20"
+      : "bg-warning/10 text-warning border border-warning/20";
+
   return (
-    <DropdownMenuItem className="cursor-default items-start gap-2.5 rounded-md px-2 py-2.5 focus:bg-background">
-      <span className={cn("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md", toneClass)}>
+    <DropdownMenuItem className="cursor-default items-start gap-2.5 rounded-xl px-2.5 py-2.5 focus:bg-background">
+      <span className={cn("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg", toneClass)}>
         {tone === "success" ? <Check className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
       </span>
       <span className="min-w-0">
-        <span className="block text-xs font-medium text-foreground">{title}</span>
+        <span className="block text-xs font-semibold text-foreground">{title}</span>
         <span className="mt-0.5 block text-[11px] leading-4 text-muted-foreground">{description}</span>
       </span>
     </DropdownMenuItem>
@@ -1059,15 +1739,25 @@ function NotificationItem({ title, description, tone }: { title: string; descrip
 
 function AlertRow({ title, detail, tone }: { title: string; detail: string; tone: "danger" | "warning" }) {
   return (
-    <div className="flex items-start gap-3 rounded-md border border-border p-3">
-      <span className={cn("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md", tone === "danger" ? "bg-danger/10 text-danger" : "bg-warning/10 text-warning")}><AlertTriangle className="size-3.5" /></span>
-      <div><p className="text-xs font-medium text-foreground">{title}</p><p className="mt-1 text-[11px] leading-4 text-muted-foreground">{detail}</p></div>
+    <div className="flex items-start gap-3 rounded-xl border border-border/80 bg-card p-3 shadow-2xs">
+      <span className={cn("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border", tone === "danger" ? "bg-danger/10 text-danger border-danger/20" : "bg-warning/10 text-warning border-warning/20")}>
+        <AlertTriangle className="size-3.5" />
+      </span>
+      <div>
+        <p className="text-xs font-bold text-foreground">{title}</p>
+        <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">{detail}</p>
+      </div>
     </div>
   );
 }
 
 function DetailRow({ label, value }: { label: string; value: string }) {
-  return <div className="flex items-center justify-between gap-4 text-xs"><span className="text-muted-foreground">{label}</span><span className="text-right font-medium text-foreground">{value}</span></div>;
+  return (
+    <div className="flex items-center justify-between gap-4 py-0.5">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="text-right font-semibold text-foreground">{value}</span>
+    </div>
+  );
 }
 
 function formatCompactCurrency(value: number) {
