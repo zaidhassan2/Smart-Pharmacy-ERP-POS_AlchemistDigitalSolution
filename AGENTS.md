@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Keep the initial MediFlow dashboard, its mock data, and page-only UI helpers in `src/routes/index.tsx`; keep shared visual tokens in `src/styles.css` so future modules can reuse the established design system without introducing backend dependencies.
