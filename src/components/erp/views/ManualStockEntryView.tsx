@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import type { Medicine, MedicineCategory, Supplier } from "@/types/pharmacy";
 
 export interface ManualStockInwardData {
-  medicineId?: string;
+  medicineId?: string | undefined;
   medicineName: string;
   batchNumber: string;
   mfgDate: string;
@@ -14,15 +14,17 @@ export interface ManualStockInwardData {
   quantity: number;
   purchasePrice: number;
   mrp: number;
-  supplierId?: string;
-  invoiceRef?: string;
-  notes?: string;
-  newMedicine?: {
-    name: string;
-    genericFormula: string;
-    category: MedicineCategory;
-    manufacturer?: string;
-  };
+  supplierId?: string | undefined;
+  invoiceRef?: string | undefined;
+  notes?: string | undefined;
+  newMedicine?:
+    | {
+        name: string;
+        genericFormula: string;
+        category: MedicineCategory;
+        manufacturer?: string | undefined;
+      }
+    | undefined;
 }
 
 interface ManualStockEntryViewProps {

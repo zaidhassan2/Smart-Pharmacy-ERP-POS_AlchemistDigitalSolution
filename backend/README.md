@@ -68,6 +68,17 @@ Generated specification: [`docs/openapi.json`](docs/openapi.json).
 | `npm run provision:admin` | Create/update the administrator from `ADMIN_*` env vars |
 | `npm run alerts:evaluate` | Evaluate and upsert alerts once |
 | `npm run openapi:generate` | Regenerate `docs/openapi.json` |
+| `scripts/smoke-e2e.sh` | API-level end-to-end smoke test against a running dev server |
+
+The smoke test signs in and exercises every major workflow. It needs `curl` and
+`jq`, and it creates development data, so point it at a disposable database:
+
+```bash
+API_BASE_URL=http://127.0.0.1:4000/api/v1 \
+ADMIN_EMAIL=admin@mediflow.local \
+ADMIN_PASSWORD='MediFlow!Dev2026' \
+./scripts/smoke-e2e.sh
+```
 
 ## Documentation
 

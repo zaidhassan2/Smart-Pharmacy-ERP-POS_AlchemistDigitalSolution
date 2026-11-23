@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Shield, UserCheck, Plus, Lock } from "lucide-react";
+import { Shield, UserCheck, Plus, Lock, AlertTriangle, RefreshCw } from "lucide-react";
 
 // Types
 import type {
@@ -406,22 +406,19 @@ function Index() {
         toast.error("Select an existing dosage category before saving.");
         return;
       }
-      void runApi(
-        async () => {
-          await catalogueApi.updateMedicine(updatedMed.id, {
-            name: updatedMed.name,
-            genericFormula: updatedMed.genericFormula,
-            categoryId: category.id,
-            manufacturer: updatedMed.manufacturer || undefined,
-            barcode: updatedMed.barcode || undefined,
-            dosage: updatedMed.dosage || undefined,
-            minStockThreshold: updatedMed.minThreshold,
-            defaultPurchasePrice: updatedMed.purchasePrice,
-            defaultMrp: updatedMed.mrp,
-          });
-        },
-        `${updatedMed.name} updated.`,
-      );
+      void runApi(async () => {
+        await catalogueApi.updateMedicine(updatedMed.id, {
+          name: updatedMed.name,
+          genericFormula: updatedMed.genericFormula,
+          categoryId: category.id,
+          manufacturer: updatedMed.manufacturer || undefined,
+          barcode: updatedMed.barcode || undefined,
+          dosage: updatedMed.dosage || undefined,
+          minStockThreshold: updatedMed.minThreshold,
+          defaultPurchasePrice: updatedMed.purchasePrice,
+          defaultMrp: updatedMed.mrp,
+        });
+      }, `${updatedMed.name} updated.`);
       return;
     }
     setMedicines(medicines.map((m) => (m.id === updatedMed.id ? updatedMed : m)));
@@ -452,17 +449,14 @@ function Index() {
 
   const handleAddCategory = (newCat: CategoryInfo) => {
     if (apiMode) {
-      void runApi(
-        async () => {
-          await catalogueApi.createCategory({
-            name: newCat.name,
-            description: newCat.description || undefined,
-            color: newCat.color || undefined,
-            icon: newCat.iconName || undefined,
-          });
-        },
-        `${newCat.name} category created.`,
-      );
+      void runApi(async () => {
+        await catalogueApi.createCategory({
+          name: newCat.name,
+          description: newCat.description || undefined,
+          color: newCat.color || undefined,
+          icon: newCat.iconName || undefined,
+        });
+      }, `${newCat.name} category created.`);
       return;
     }
     setCategories([...categories, newCat]);
@@ -471,17 +465,14 @@ function Index() {
 
   const handleEditCategory = (category: CategoryInfo) => {
     if (apiMode) {
-      void runApi(
-        async () => {
-          await catalogueApi.updateCategory(category.id, {
-            name: category.name,
-            description: category.description || undefined,
-            color: category.color || undefined,
-            icon: category.iconName || undefined,
-          });
-        },
-        `${category.name} category updated.`,
-      );
+      void runApi(async () => {
+        await catalogueApi.updateCategory(category.id, {
+          name: category.name,
+          description: category.description || undefined,
+          color: category.color || undefined,
+          icon: category.iconName || undefined,
+        });
+      }, `${category.name} category updated.`);
       return;
     }
     setCategories(categories.map((item) => (item.id === category.id ? category : item)));
@@ -489,12 +480,9 @@ function Index() {
 
   const handleDeleteCategory = (id: string) => {
     if (apiMode) {
-      void runApi(
-        async () => {
-          await catalogueApi.deleteCategory(id);
-        },
-        "Category archived.",
-      );
+      void runApi(async () => {
+        await catalogueApi.deleteCategory(id);
+      }, "Category archived.");
       return;
     }
     setCategories(categories.filter((category) => category.id !== id));
@@ -502,8 +490,8 @@ function Index() {
 
   const handleCreatePurchaseOrder = async (payload: {
     supplierId: string;
-    expectedDeliveryDate?: string;
-    notes?: string;
+    expectedDeliveryDate?: string | undefined;
+    notes?: string | undefined;
     submit: boolean;
     items: Array<{ medicineId: string; orderedQty: number; unitPrice: number }>;
   }): Promise<PurchaseOrder | null> => {
@@ -536,19 +524,16 @@ function Index() {
 
   const handleAddSupplier = (newSup: Supplier) => {
     if (apiMode) {
-      void runApi(
-        async () => {
-          await supplierApi.create({
-            name: newSup.name,
-            contactPerson: newSup.contactPerson || undefined,
-            phone: newSup.phone || undefined,
-            email: newSup.email || undefined,
-            address: newSup.address || undefined,
-            city: newSup.city || undefined,
-          });
-        },
-        `${newSup.name} registered.`,
-      );
+      void runApi(async () => {
+        await supplierApi.create({
+          name: newSup.name,
+          contactPerson: newSup.contactPerson || undefined,
+          phone: newSup.phone || undefined,
+          email: newSup.email || undefined,
+          address: newSup.address || undefined,
+          city: newSup.city || undefined,
+        });
+      }, `${newSup.name} registered.`);
       return;
     }
     setSuppliers([...suppliers, newSup]);
@@ -570,7 +555,9 @@ function Index() {
           })
           .filter((item): item is { medicineId: string; quantity: number } => item !== null);
         if (items.length === 0) {
-          toast.error("The cart could not be matched to the live catalogue. Refresh and try again.");
+          toast.error(
+            "The cart could not be matched to the live catalogue. Refresh and try again.",
+          );
           return null;
         }
         const discountPercent =
@@ -583,7 +570,6 @@ function Index() {
           customerId:
             newSale.customerId && newSale.customerId !== "walk-in" ? newSale.customerId : undefined,
           paymentMethod: PAYMENT_METHOD_CODES[newSale.paymentMethod] ?? "CASH",
-          amountPaid: newSale.netTotal,
         });
         await loadErpData(sessionUser);
         toast.success(`Invoice ${created.invoiceNumber} posted.`);
@@ -629,24 +615,23 @@ function Index() {
 
   const handleAddCustomer = (newCust: Customer) => {
     if (apiMode) {
-      void runApi(
-        async () => {
-          await customerApi.create({
-            name: newCust.name,
-            phone: newCust.phone || undefined,
-            email: newCust.email || undefined,
-            isWalkIn: newCust.type === "Walk-in",
-          });
-        },
-        `${newCust.name} registered.`,
-      );
+      void runApi(async () => {
+        await customerApi.create({
+          name: newCust.name,
+          phone: newCust.phone || undefined,
+          email: newCust.email || undefined,
+          isWalkIn: newCust.type === "Walk-in",
+        });
+      }, `${newCust.name} registered.`);
       return;
     }
     setCustomers([...customers, newCust]);
     logAudit("Patient Registered", "Customers", newCust.id, `Created ${newCust.name}`);
   };
 
-  const handleAddCustomerReturn = async (newRet: CustomerReturn): Promise<CustomerReturn | null> => {
+  const handleAddCustomerReturn = async (
+    newRet: CustomerReturn,
+  ): Promise<CustomerReturn | null> => {
     if (apiMode) {
       try {
         setApiBusy(true);
@@ -660,17 +645,21 @@ function Index() {
           return null;
         }
         const line = newRet.items[0];
+        if (!line) {
+          toast.error("The return has no line items.");
+          return null;
+        }
         const saleItem = sale.items.find(
           (item) => item.medicineName.toLowerCase() === line.medicineName.toLowerCase(),
-        );
-        if (!saleItem || !(saleItem as { id?: string }).id) {
+        ) as (SaleTransaction["items"][number] & { id?: string }) | undefined;
+        if (!saleItem?.id) {
           toast.error("The selected sale line could not be matched.");
           return null;
         }
         const created = await customerReturnApi.create({
           saleId: sale.id,
           reason: RETURN_REASON_CODES[line.reason] ?? "OTHER",
-          items: [{ saleItemId: (saleItem as { id: string }).id, quantity: line.returnQty }],
+          items: [{ saleItemId: saleItem.id, quantity: line.returnQty }],
         });
         await loadErpData(sessionUser);
         toast.success(
@@ -694,18 +683,21 @@ function Index() {
     return newRet;
   };
 
-  const handleInspectCustomerReturn = (
-    id: string,
-    decision: "approve" | "reject" | "refund",
-  ) => {
+  const handleInspectCustomerReturn = (id: string, decision: "approve" | "reject" | "refund") => {
     if (!apiMode) return;
     void runApi(
       async () => {
-        const record = customerReturns.find((entry) => entry.id === id);
+        const record = customerReturns.find((entry) => entry.id === id) as
+          { reason?: string; items?: Array<{ id: string }> } | undefined;
         if (decision === "approve") {
-          const items = ((record as { items?: Array<{ id: string }> } | undefined)?.items ?? []).map(
-            (item) => ({ returnItemId: item.id, disposition: "SALEABLE" }),
-          );
+          const disposition =
+            record?.reason === "DAMAGED_PACKAGING" || record?.reason === "QUALITY_ISSUE"
+              ? "DAMAGED"
+              : "SALEABLE";
+          const items = (record?.items ?? []).map((item) => ({
+            returnItemId: item.id,
+            disposition,
+          }));
           await customerReturnApi.approve(id, { items });
         } else if (decision === "reject") {
           await customerReturnApi.reject(id, "Rejected during pharmacist inspection");
@@ -721,36 +713,33 @@ function Index() {
     );
   };
 
-  const handleAddSupplierReturn = async (newRet: SupplierReturn): Promise<SupplierReturn | null> => {
-    if (apiMode) {
-      try {
-        setApiBusy(true);
-        const supplier = suppliers.find((entry) => entry.name === newRet.supplierName);
-        const line = newRet.items[0];
-        const medicine = medicines.find((entry) => entry.name === line.medicineName);
-        const batch = medicine?.batches.find(
-          (entry) => entry.batchNumber === line.batchNumber,
-        ) as { id?: string } | undefined;
-        if (!supplier || !batch?.id) {
-          toast.error("Select a real supplier and batch before creating a debit note.");
-          return null;
-        }
-        const created = await supplierReturnApi.create({
-          supplierId: supplier.id,
-          reason: line.reason.toUpperCase().replaceAll(" ", "_"),
-          items: [{ batchId: batch.id, quantity: line.quantity }],
-        });
-        const confirmed = await supplierReturnApi.confirm(created.id);
-        await loadErpData(sessionUser);
-        toast.success(`Debit note ${confirmed.debitNoteNumber} issued.`);
-        return confirmed;
-      } catch (error) {
-        toast.error(errorMessage(error));
-        return null;
-      } finally {
-        setApiBusy(false);
-      }
+  const handleCreateSupplierReturn = async (payload: {
+    supplierId: string;
+    batchId: string;
+    quantity: number;
+    reason: string;
+  }): Promise<SupplierReturn | null> => {
+    if (!apiMode) return null;
+    try {
+      setApiBusy(true);
+      const created = await supplierReturnApi.create({
+        supplierId: payload.supplierId,
+        reason: payload.reason,
+        items: [{ batchId: payload.batchId, quantity: payload.quantity }],
+      });
+      const confirmed = await supplierReturnApi.confirm(created.id);
+      await loadErpData(sessionUser);
+      toast.success(`Debit note ${confirmed.debitNoteNumber || confirmed.id} issued.`);
+      return confirmed;
+    } catch (error) {
+      toast.error(errorMessage(error));
+      return null;
+    } finally {
+      setApiBusy(false);
     }
+  };
+
+  const handleAddSupplierReturn = (newRet: SupplierReturn): SupplierReturn => {
     setSupplierReturns([newRet, ...supplierReturns]);
     logAudit(
       "Distributor Debit Note Issued",
@@ -761,14 +750,19 @@ function Index() {
     return newRet;
   };
 
-  const handleSupplierReturnTransition = (id: string, action: "credit" | "settle") => {
+  const handleSupplierReturnTransition = (id: string, action: "confirm" | "credit" | "settle") => {
     if (!apiMode) return;
     void runApi(
       async () => {
-        if (action === "credit") await supplierReturnApi.credit(id, "Credit note received");
+        if (action === "confirm") await supplierReturnApi.confirm(id);
+        else if (action === "credit") await supplierReturnApi.credit(id, "Credit note received");
         else await supplierReturnApi.settle(id);
       },
-      action === "credit" ? "Distributor credit recorded." : "Debit note settled.",
+      action === "confirm"
+        ? "Return confirmed and stock deducted."
+        : action === "credit"
+          ? "Distributor credit recorded."
+          : "Debit note settled.",
     );
   };
 
@@ -789,38 +783,30 @@ function Index() {
 
   const handleUpdateSettings = (newSettings: PharmacySettings) => {
     if (apiMode) {
-      void runApi(
-        async () => {
-          await settingsApi.update({
-            pharmacyName: newSettings.pharmacyName,
-            licenseNumber: newSettings.licenseNumber,
-            ntnNumber: newSettings.ntnNumber,
-            ownerName: newSettings.ownerName,
-            phone: newSettings.phone,
-            email: newSettings.email || null,
-            address: newSettings.address,
-            city: newSettings.city,
-            currency: newSettings.currency,
-            taxRate: newSettings.taxRate,
-            invoicePrefix: newSettings.invoicePrefix,
-            receiptFooterNote: newSettings.receiptFooterNote,
-            enableThermalReceipt: newSettings.enableThermalReceipt,
-            enableFefoEnforcement: newSettings.enableFefoEnforcement,
-            defaultExpiryAlertDays: newSettings.defaultExpiryAlertDays,
-            globalLowStockThreshold: newSettings.globalLowStockThreshold,
-          });
-        },
-        "Pharmacy settings saved.",
-      );
+      void runApi(async () => {
+        await settingsApi.update({
+          pharmacyName: newSettings.pharmacyName,
+          licenseNumber: newSettings.licenseNumber,
+          ntnNumber: newSettings.ntnNumber,
+          ownerName: newSettings.ownerName,
+          phone: newSettings.phone,
+          email: newSettings.email || null,
+          address: newSettings.address,
+          city: newSettings.city,
+          currency: newSettings.currency,
+          taxRate: newSettings.taxRate,
+          invoicePrefix: newSettings.invoicePrefix,
+          receiptFooterNote: newSettings.receiptFooterNote,
+          enableThermalReceipt: newSettings.enableThermalReceipt,
+          enableFefoEnforcement: newSettings.enableFefoEnforcement,
+          defaultExpiryAlertDays: newSettings.defaultExpiryAlertDays,
+          globalLowStockThreshold: newSettings.globalLowStockThreshold,
+        });
+      }, "Pharmacy settings saved.");
       return;
     }
     setPharmacySettings(newSettings);
-    logAudit(
-      "Settings Configuration Updated",
-      "Settings",
-      "SYS-CFG",
-      "Saved regulatory settings",
-    );
+    logAudit("Settings Configuration Updated", "Settings", "SYS-CFG", "Saved regulatory settings");
   };
 
   const handleAuthenticate = async (email: string, password: string): Promise<Role> => {
@@ -871,6 +857,34 @@ function Index() {
           onLogout={handleLogout}
           apiMode={apiMode}
         >
+          {(apiLoading || apiError) && (
+            <div className="mb-4 space-y-2">
+              {apiLoading && (
+                <div className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs font-semibold text-deep-blue">
+                  <RefreshCw className="size-3.5 animate-spin" />
+                  Loading live pharmacy data…
+                </div>
+              )}
+              {apiError && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800">
+                  <span className="flex items-start gap-2">
+                    <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                    {apiError}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={apiBusy}
+                    onClick={() => void refresh()}
+                    className="h-7 rounded-lg border-rose-200 bg-white text-xs font-bold text-rose-700 hover:bg-rose-100"
+                  >
+                    Retry
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Active View Switcher */}
           {activeErpView === "dashboard" && (
             <DashboardView
@@ -881,6 +895,8 @@ function Index() {
               medicines={medicines}
               purchaseOrders={purchaseOrders}
               sales={sales}
+              apiMode={apiMode}
+              userName={sessionUser?.name}
             />
           )}
 
@@ -917,7 +933,9 @@ function Index() {
               suppliers={suppliers}
               onStockAdded={async (data) => {
                 if (apiMode) {
-                  const category = categories.find((entry) => entry.name === data.newMedicine?.category);
+                  const category = categories.find(
+                    (entry) => entry.name === data.newMedicine?.category,
+                  );
                   if (data.newMedicine && !category) {
                     toast.error("Select an existing dosage category for the new medicine.");
                     return false;
@@ -965,7 +983,17 @@ function Index() {
             />
           )}
 
-          {activeErpView === "ai-invoice" && <AiInvoiceUploadView />}
+          {activeErpView === "ai-invoice" && (
+            <AiInvoiceUploadView
+              medicines={medicines}
+              suppliers={suppliers}
+              apiMode={apiMode}
+              busy={apiBusy}
+              onPosted={async () => {
+                await loadErpData(sessionUser);
+              }}
+            />
+          )}
 
           {activeErpView === "purchase-orders" && (
             <PurchaseOrdersView
@@ -1013,7 +1041,9 @@ function Index() {
               medicines={medicines}
               customers={customers}
               onCompleteSale={handleCompleteSale}
-              cashierName={sessionUser?.name ?? (userRole === "admin" ? "Dr. Pharmacist" : "S. Khan")}
+              cashierName={
+                sessionUser?.name ?? (userRole === "admin" ? "Dr. Pharmacist" : "S. Khan")
+              }
               busy={apiBusy}
               taxRate={pharmacySettings.taxRate}
             />
@@ -1031,7 +1061,11 @@ function Index() {
               customerReturns={customerReturns}
               onAddReturn={handleAddCustomerReturn}
               onInspectReturn={apiMode ? handleInspectCustomerReturn : undefined}
-              cashierName={sessionUser?.name ?? (userRole === "admin" ? "Dr. Pharmacist" : "S. Khan")}
+              apiMode={apiMode}
+              busy={apiBusy}
+              cashierName={
+                sessionUser?.name ?? (userRole === "admin" ? "Dr. Pharmacist" : "S. Khan")
+              }
             />
           )}
 
@@ -1041,7 +1075,9 @@ function Index() {
               suppliers={suppliers}
               medicines={medicines}
               onAddSupplierReturn={handleAddSupplierReturn}
+              onCreateReturn={apiMode ? handleCreateSupplierReturn : undefined}
               onTransitionReturn={apiMode ? handleSupplierReturnTransition : undefined}
+              busy={apiBusy}
               userRole={userRole}
             />
           )}
@@ -1075,6 +1111,7 @@ function Index() {
                   : undefined
               }
               onOpenPoCreate={() => setActiveErpView("purchase-orders")}
+              busy={apiBusy}
             />
           )}
 
@@ -1105,7 +1142,12 @@ function Index() {
           )}
 
           {activeErpView === "users" && (
-            <UserManagementView currentRole={userRole} onRoleSwitch={handleRoleChange} />
+            <UserManagementView
+              currentRole={userRole}
+              onRoleSwitch={handleRoleChange}
+              apiMode={apiMode}
+              currentUserId={sessionUser?.id}
+            />
           )}
 
           {activeErpView === "settings" && (

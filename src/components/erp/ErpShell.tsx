@@ -395,8 +395,7 @@ export function ErpShell({
                 </div>
                 <div className="hidden text-left sm:block">
                   <p className="text-xs font-bold leading-none text-slate-900">
-                    {currentUser?.name ??
-                      (currentRole === "admin" ? "Dr. Pharmacist" : "S. Khan")}
+                    {currentUser?.name ?? (currentRole === "admin" ? "Dr. Pharmacist" : "S. Khan")}
                   </p>
                   <p className="text-[10px] text-slate-400 capitalize mt-0.5">{currentRole}</p>
                 </div>

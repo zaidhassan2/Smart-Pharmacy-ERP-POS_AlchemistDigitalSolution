@@ -33,7 +33,9 @@ import type { Medicine, CartItem, Customer, SaleTransaction, Batch } from "@/typ
 interface PointOfSaleViewProps {
   medicines: Medicine[];
   customers: Customer[];
-  onCompleteSale: (sale: SaleTransaction) => Promise<SaleTransaction | null> | SaleTransaction | void;
+  onCompleteSale: (
+    sale: SaleTransaction,
+  ) => Promise<SaleTransaction | null> | SaleTransaction | void;
   cashierName: string;
   busy?: boolean;
   taxRate?: number;
@@ -96,6 +98,7 @@ export function PointOfSaleView({
     );
     if (existingIndex >= 0) {
       const current = cart[existingIndex];
+      if (!current) return;
       if (current.quantity + 1 > current.selectedBatch.availableQty) {
         toast.warning(
           `Cannot exceed available batch quantity of ${current.selectedBatch.availableQty}`,
@@ -103,9 +106,10 @@ export function PointOfSaleView({
         return;
       }
       const updated = [...cart];
-      updated[existingIndex].quantity += 1;
-      updated[existingIndex].total =
-        updated[existingIndex].quantity * updated[existingIndex].unitPrice;
+      const line = updated[existingIndex];
+      if (!line) return;
+      line.quantity += 1;
+      line.total = line.quantity * line.unitPrice;
       setCart(updated);
     } else {
       const newItem: CartItem = {
@@ -129,6 +133,7 @@ export function PointOfSaleView({
   const updateQuantity = (index: number, delta: number) => {
     const updated = [...cart];
     const item = updated[index];
+    if (!item) return;
     const newQty = item.quantity + delta;
     if (newQty <= 0) {
       updated.splice(index, 1);
@@ -204,9 +209,7 @@ export function PointOfSaleView({
           <span className="flex size-7 items-center justify-center rounded-lg bg-emerald-600 text-white font-bold text-xs">
             POS
           </span>
-          <h1 className="text-base font-bold text-slate-900">
-            Point of Sale Terminal
-          </h1>
+          <h1 className="text-base font-bold text-slate-900">Point of Sale Terminal</h1>
         </div>
         <div className="flex items-center gap-2">
           <Badge

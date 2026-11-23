@@ -35,15 +35,17 @@ interface PurchaseOrdersViewProps {
   suppliers: Supplier[];
   medicines?: Medicine[];
   onAddPo: (po: PurchaseOrder) => void;
-  onCreatePo?: (payload: {
-    supplierId: string;
-    expectedDeliveryDate?: string;
-    notes?: string;
-    submit: boolean;
-    items: PurchaseOrderLineInput[];
-  }) => Promise<PurchaseOrder | null>;
-  onReceivePo?: (id: string, payload: Record<string, unknown>) => Promise<boolean>;
-  onCompletePo?: (id: string) => Promise<boolean>;
+  onCreatePo?:
+    | ((payload: {
+        supplierId: string;
+        expectedDeliveryDate?: string | undefined;
+        notes?: string | undefined;
+        submit: boolean;
+        items: PurchaseOrderLineInput[];
+      }) => Promise<PurchaseOrder | null>)
+    | undefined;
+  onReceivePo?: ((id: string, payload: Record<string, unknown>) => Promise<boolean>) | undefined;
+  onCompletePo?: ((id: string) => Promise<boolean>) | undefined;
   userRole: "admin" | "cashier";
 }
 
@@ -127,10 +129,7 @@ export function PurchaseOrdersView({
       return;
     }
 
-    const totalAmount = validLines.reduce(
-      (sum, line) => sum + line.orderedQty * line.unitPrice,
-      0,
-    );
+    const totalAmount = validLines.reduce((sum, line) => sum + line.orderedQty * line.unitPrice, 0);
     const newPo: PurchaseOrder = {
       id: `po-${Date.now()}`,
       poNumber: `PO-2026-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -160,8 +159,9 @@ export function PurchaseOrdersView({
   };
 
   const openReceipt = (po: PurchaseOrder) => {
-    const pending = (po.items as Array<PurchaseOrder["items"][number] & { id?: string; outstandingQty?: number }>)
-      .filter((item) => (item.outstandingQty ?? item.orderedQty - item.receivedQty) > 0);
+    const pending = (
+      po.items as Array<PurchaseOrder["items"][number] & { id?: string; outstandingQty?: number }>
+    ).filter((item) => (item.outstandingQty ?? item.orderedQty - item.receivedQty) > 0);
     setReceiptLines(
       pending.map((item) => ({
         purchaseOrderItemId: item.id ?? "",
@@ -427,8 +427,8 @@ export function PurchaseOrdersView({
               Receive Goods · {receiptPo?.poNumber}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Enter the batch, expiry and received quantity for each line. Posting updates stock
-              and the PO balance atomically.
+              Enter the batch, expiry and received quantity for each line. Posting updates stock and
+              the PO balance atomically.
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-[55vh] space-y-3 overflow-y-auto py-2 text-xs">
@@ -437,7 +437,10 @@ export function PurchaseOrdersView({
                 (entry) => (entry as { id?: string }).id === line.purchaseOrderItemId,
               );
               return (
-                <div key={line.purchaseOrderItemId} className="rounded-xl border border-slate-200 p-3">
+                <div
+                  key={line.purchaseOrderItemId}
+                  className="rounded-xl border border-slate-200 p-3"
+                >
                   <p className="font-bold text-slate-900">{item?.medicineName ?? "Order line"}</p>
                   <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                     <div>

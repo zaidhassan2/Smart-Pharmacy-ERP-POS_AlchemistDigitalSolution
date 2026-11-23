@@ -85,5 +85,21 @@ reviewers can decide what to add next.
 - The existing UI is preserved. API mode is enabled with
   `VITE_API_BASE_URL`; without it the app runs in explicit demo mode using local
   mock data. API errors are surfaced, not silently replaced with mock data.
-- Some secondary screens may remain read-only or demo-only where the backend
-  does not expose an equivalent operation; see the implementation checklist.
+- In API mode the dashboard, inventory, categories, batches, stock entry,
+  purchase orders, POS, sales history, customers, customer returns, supplier
+  returns, supplier invoices, alerts, expiry, low stock, reports, users,
+  settings and audit logs all use server data. Demo-only charts or values are
+  used only when API mode is off.
+- The dashboard's daily, weekly and yearly charts are aggregated in the browser
+  from the loaded sales pages; the monthly trend comes from the server. This is
+  fine for a single pharmacy but would need server-side aggregation for a very
+  large sales history.
+- Supplier and customer screens list and create records but do not expose the
+  backend edit/delete operations. Sales history does not expose sale reversal,
+  and purchase orders do not expose cancel/update. Stock adjustments (damage or
+  expiry write-offs) have an API but no screen. A self-service “forgot password”
+  form is not implemented; password reset is available from user administration.
+- The public marketing site remains static frontend content and is not backed by
+  the ERP API.
+- Automated verification is API-level (Vitest integration tests plus
+  `scripts/smoke-e2e.sh`); there is no browser automation suite.

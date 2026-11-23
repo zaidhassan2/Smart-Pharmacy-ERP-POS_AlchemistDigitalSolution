@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Area,
   AreaChart,
@@ -62,6 +62,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { Medicine, PurchaseOrder, SaleTransaction } from "@/types/pharmacy";
+import {
+  dashboardApi,
+  errorMessage,
+  isApiMode,
+  type ApiDashboardOverview,
+} from "@/lib/api-endpoints";
 
 type ChartRange = "Daily" | "Weekly" | "Monthly" | "Yearly";
 
@@ -70,6 +76,26 @@ interface DashboardViewProps {
   medicines: Medicine[];
   purchaseOrders: PurchaseOrder[];
   sales: SaleTransaction[];
+  apiMode?: boolean;
+  userName?: string | undefined;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function formatMoney(value: number, currency = "PKR"): string {
+  return `${currency} ${value.toLocaleString(undefined, {
+    maximumFractionDigits: 0,
+  })}`;
+}
+
+function startOfLocalDay(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+function shortMonth(period: string): string {
+  const [year, month] = period.split("-").map(Number);
+  if (!year || !month) return period;
+  return new Date(year, month - 1, 1).toLocaleDateString("en-GB", { month: "short" });
 }
 
 export function DashboardView({
@@ -77,11 +103,33 @@ export function DashboardView({
   medicines,
   purchaseOrders,
   sales,
+  apiMode = isApiMode(),
+  userName,
 }: DashboardViewProps) {
   const [chartRange, setChartRange] = useState<ChartRange>("Daily");
   const [dateRange, setDateRange] = useState("Today");
   const [refreshing, setRefreshing] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<SaleTransaction | null>(null);
+  const [overview, setOverview] = useState<ApiDashboardOverview | null>(null);
+  const [loadingOverview, setLoadingOverview] = useState(apiMode);
+  const [overviewError, setOverviewError] = useState<string | null>(null);
+
+  const loadOverview = useCallback(async () => {
+    if (!apiMode) return;
+    setLoadingOverview(true);
+    setOverviewError(null);
+    try {
+      setOverview(await dashboardApi.overview());
+    } catch (error) {
+      setOverviewError(errorMessage(error));
+    } finally {
+      setLoadingOverview(false);
+    }
+  }, [apiMode]);
+
+  useEffect(() => {
+    void loadOverview();
+  }, [loadOverview]);
 
   const currentDate = new Intl.DateTimeFormat("en-PK", {
     weekday: "long",
@@ -90,7 +138,7 @@ export function DashboardView({
     year: "numeric",
   }).format(new Date());
 
-  const chartData: Record<ChartRange, { label: string; revenue: number }[]> = {
+  const demoChartData: Record<ChartRange, { label: string; revenue: number }[]> = {
     Daily: [
       { label: "Mon", revenue: 53200 },
       { label: "Tue", revenue: 68100 },
@@ -126,7 +174,53 @@ export function DashboardView({
     ],
   };
 
-  const categorySales = [
+  const apiChartData = useMemo<Record<ChartRange, { label: string; revenue: number }[]>>(() => {
+    const datedSales = sales
+      .map((sale) => ({ date: new Date(sale.timestamp), amount: sale.netTotal }))
+      .filter((entry) => !Number.isNaN(entry.date.getTime()));
+
+    const todayStart = startOfLocalDay(new Date());
+    const daily = Array.from({ length: 7 }, (_, index) => {
+      const dayStart = todayStart - (6 - index) * DAY_MS;
+      const dayEnd = dayStart + DAY_MS;
+      const revenue = datedSales
+        .filter((entry) => entry.date.getTime() >= dayStart && entry.date.getTime() < dayEnd)
+        .reduce((sum, entry) => sum + entry.amount, 0);
+      return {
+        label: new Date(dayStart).toLocaleDateString("en-GB", { weekday: "short" }),
+        revenue,
+      };
+    });
+
+    const weekly = Array.from({ length: 4 }, (_, index) => {
+      const weekEnd = todayStart + DAY_MS;
+      const weekStart = weekEnd - (4 - index) * 7 * DAY_MS;
+      const revenue = datedSales
+        .filter((entry) => entry.date.getTime() >= weekStart && entry.date.getTime() < weekEnd)
+        .reduce((sum, entry) => sum + entry.amount, 0);
+      return { label: `Week ${index + 1}`, revenue };
+    });
+
+    const monthly = (overview?.salesTrend ?? []).map((row) => ({
+      label: shortMonth(row.month),
+      revenue: row.sales,
+    }));
+
+    const yearMap = new Map<number, number>();
+    for (const entry of datedSales) {
+      const year = entry.date.getFullYear();
+      yearMap.set(year, (yearMap.get(year) ?? 0) + entry.amount);
+    }
+    const yearly = [...yearMap.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([year, revenue]) => ({ label: String(year), revenue }));
+
+    return { Daily: daily, Weekly: weekly, Monthly: monthly, Yearly: yearly };
+  }, [sales, overview]);
+
+  const chartData = apiMode ? apiChartData : demoChartData;
+
+  const demoCategorySales = [
     { name: "Tablets", amount: 38, color: "var(--brand-blue)" },
     { name: "Capsules", amount: 24, color: "var(--cyan-bright)" },
     { name: "Syrups", amount: 18, color: "var(--success)" },
@@ -134,7 +228,28 @@ export function DashboardView({
     { name: "Other", amount: 8, color: "oklch(0.62 0.16 285)" },
   ];
 
-  const metrics = [
+  const categorySales = useMemo(() => {
+    if (!apiMode) return demoCategorySales;
+    const rows = overview?.salesByCategory ?? [];
+    const total = rows.reduce((sum, row) => sum + row.revenue, 0);
+    const palette = [
+      "var(--brand-blue)",
+      "var(--cyan-bright)",
+      "var(--success)",
+      "var(--warning)",
+      "oklch(0.62 0.16 285)",
+      "#f43f5e",
+      "#14b8a6",
+      "#f59e0b",
+    ];
+    return rows.map((row, index) => ({
+      name: row.name,
+      amount: total > 0 ? Math.round((row.revenue / total) * 1000) / 10 : 0,
+      color: palette[index % palette.length] ?? "var(--brand-blue)",
+    }));
+  }, [apiMode, overview, demoCategorySales]);
+
+  const demoMetrics: DashboardMetricItem[] = [
     {
       label: "Today's Sales",
       value: "Rs. 85,400",
@@ -142,7 +257,7 @@ export function DashboardView({
       change: "+12.5%",
       direction: "up",
       icon: WalletCards,
-      tone: "blue" as const,
+      tone: "blue",
       sparkline: [48, 54, 52, 68, 64, 76, 85],
     },
     {
@@ -152,7 +267,7 @@ export function DashboardView({
       change: "+8.2%",
       direction: "up",
       icon: CreditCard,
-      tone: "cyan" as const,
+      tone: "cyan",
       sparkline: [92, 98, 102, 110, 115, 120, 124.5],
     },
     {
@@ -162,7 +277,7 @@ export function DashboardView({
       change: "+5.4%",
       direction: "up",
       icon: Activity,
-      tone: "green" as const,
+      tone: "green",
       sparkline: [18, 19, 18.5, 20, 20.8, 21.2, 21.8],
     },
     {
@@ -170,7 +285,7 @@ export function DashboardView({
       value: `${medicines.length + 1238}`,
       detail: "42 nearing expiry",
       icon: Pill,
-      tone: "mint" as const,
+      tone: "mint",
       sparkline: [1220, 1228, 1234, 1239, 1242, 1245, 1248],
     },
     {
@@ -178,7 +293,7 @@ export function DashboardView({
       value: "Rs. 18,75,000",
       detail: "across all medicines",
       icon: Package,
-      tone: "blue" as const,
+      tone: "blue",
       sparkline: [175, 178, 180, 182, 184, 186, 187.5],
     },
     {
@@ -186,10 +301,70 @@ export function DashboardView({
       value: `0${purchaseOrders.filter((p) => p.status === "Ordered" || p.status === "Partially Received").length + 4}`,
       detail: "3 expected this week",
       icon: ClipboardList,
-      tone: "orange" as const,
+      tone: "orange",
       sparkline: [11, 10, 12, 9, 8, 8, 7],
     },
   ];
+
+  const metrics = useMemo<DashboardMetricItem[]>(() => {
+    if (!apiMode || !overview) return demoMetrics;
+    const currency = overview.currency;
+    const salesSpark = overview.salesTrend.map((row) => row.sales);
+    const profitSpark = overview.salesTrend.map((row) => row.profit);
+    const safeSpark = salesSpark.length > 1 ? salesSpark : [0, 0];
+    const safeProfitSpark = profitSpark.length > 1 ? profitSpark : [0, 0];
+    const inventoryValue = overview.inventory.costValue;
+    return [
+      {
+        label: "Today's Sales",
+        value: formatMoney(overview.today.netSales, currency),
+        detail: `${overview.today.saleCount} tickets today`,
+        icon: WalletCards,
+        tone: "blue",
+        sparkline: safeSpark,
+      },
+      {
+        label: "Monthly Revenue",
+        value: formatMoney(overview.month.netSales, currency),
+        detail: `${overview.month.saleCount} tickets this month`,
+        icon: CreditCard,
+        tone: "cyan",
+        sparkline: safeSpark,
+      },
+      {
+        label: "Estimated Gross Profit",
+        value: formatMoney(overview.month.grossProfit, currency),
+        detail: `COGS ${formatMoney(overview.month.cogs, currency)}`,
+        icon: Activity,
+        tone: "green",
+        sparkline: safeProfitSpark,
+      },
+      {
+        label: "Total Medicines",
+        value: String(overview.counts.totalMedicines),
+        detail: `${overview.counts.expiring} nearing expiry`,
+        icon: Pill,
+        tone: "mint",
+        sparkline: [overview.counts.totalMedicines, overview.counts.totalMedicines],
+      },
+      {
+        label: "Inventory Valuation",
+        value: formatMoney(inventoryValue, currency),
+        detail: `${overview.inventory.batchCount} active batches`,
+        icon: Package,
+        tone: "blue",
+        sparkline: [inventoryValue * 0.98, inventoryValue],
+      },
+      {
+        label: "Pending Purchase Orders",
+        value: String(overview.counts.pendingPurchaseOrders),
+        detail: `${overview.counts.lowStock} low-stock items`,
+        icon: ClipboardList,
+        tone: "orange",
+        sparkline: [overview.counts.pendingPurchaseOrders, overview.counts.pendingPurchaseOrders],
+      },
+    ];
+  }, [apiMode, overview, demoMetrics]);
 
   const quickActions = [
     { id: "pos", label: "New Sale", subtitle: "POS Terminal", icon: ShoppingCart, tone: "blue" },
@@ -224,13 +399,23 @@ export function DashboardView({
     {
       id: "alerts",
       label: "View Alerts",
-      subtitle: "3 Items Need Review",
+      subtitle: apiMode
+        ? `${overview?.counts.openAlerts ?? 0} Items Need Review`
+        : "3 Items Need Review",
       icon: AlertTriangle,
       tone: "orange",
     },
   ];
 
   const handleRefresh = () => {
+    if (apiMode) {
+      setRefreshing(true);
+      void loadOverview().finally(() => {
+        setRefreshing(false);
+        toast.success("Dashboard metrics refreshed.");
+      });
+      return;
+    }
     setRefreshing(true);
     setTimeout(() => {
       setRefreshing(false);
@@ -238,8 +423,133 @@ export function DashboardView({
     }, 500);
   };
 
+  const expiringBatches = useMemo(() => {
+    const rows = medicines.flatMap((medicine) =>
+      medicine.batches
+        .filter(
+          (batch) => batch.availableQty > 0 && batch.daysToExpiry > 0 && batch.daysToExpiry <= 30,
+        )
+        .map((batch) => ({ ...batch, medicineName: medicine.name })),
+    );
+    return rows.sort((a, b) => a.daysToExpiry - b.daysToExpiry).slice(0, 3);
+  }, [medicines]);
+
+  const expiredBatches = useMemo(() => {
+    const rows = medicines.flatMap((medicine) =>
+      medicine.batches
+        .filter(
+          (batch) =>
+            batch.availableQty > 0 && (batch.status === "Expired" || batch.daysToExpiry <= 0),
+        )
+        .map((batch) => ({ ...batch, medicineName: medicine.name })),
+    );
+    return rows.sort((a, b) => a.daysToExpiry - b.daysToExpiry).slice(0, 3);
+  }, [medicines]);
+
+  const topSelling = useMemo(() => {
+    if (!apiMode) {
+      return medicines.slice(0, 5).map((medicine) => ({
+        medicine: medicine.name,
+        quantity: 120,
+        revenue: medicine.mrp * 120,
+        dosage: medicine.dosage,
+        category: medicine.category,
+        manufacturer: medicine.manufacturer,
+      }));
+    }
+    return (overview?.topMedicines ?? []).map((row) => {
+      const match = medicines.find((medicine) => medicine.name === row.medicine);
+      return {
+        medicine: row.medicine,
+        quantity: row.quantity,
+        revenue: row.revenue,
+        dosage: match?.dosage ?? "",
+        category: match?.category ?? "",
+        manufacturer: match?.manufacturer ?? "",
+      };
+    });
+  }, [apiMode, medicines, overview]);
+
+  const recentMovements = useMemo(() => {
+    if (!apiMode) {
+      return [
+        {
+          id: "demo-1",
+          medicineName: "Panadol Extra 500mg",
+          batchNumber: "MF24190",
+          type: "PURCHASE_RECEIPT",
+          quantityChange: 200,
+          createdAt: "",
+          referenceLabel: "Inward PO-0181",
+          actor: "Dr. Pharmacist",
+        },
+        {
+          id: "demo-2",
+          medicineName: "Augmentin 625mg",
+          batchNumber: "MF24177",
+          type: "SALE",
+          quantityChange: -2,
+          createdAt: "",
+          referenceLabel: "Sale INV-10482",
+          actor: "S. Khan",
+        },
+        {
+          id: "demo-3",
+          medicineName: "Metformin 500mg",
+          batchNumber: "MF22817",
+          type: "EXPIRY_ADJUSTMENT",
+          quantityChange: -23,
+          createdAt: "",
+          referenceLabel: "Expired Quarantine",
+          actor: "Dr. Pharmacist",
+        },
+      ];
+    }
+    return (overview?.recentMovements ?? []).map((movement) => ({
+      id: movement.id,
+      medicineName: movement.medicineName,
+      batchNumber: movement.batchNumber ?? "",
+      type: movement.type,
+      quantityChange: movement.quantityChange,
+      createdAt: movement.createdAt,
+      referenceLabel: movement.referenceType
+        ? `${movement.referenceType}${movement.referenceId ? ` ${movement.referenceId}` : ""}`
+        : movement.type.replaceAll("_", " "),
+      actor: "",
+    }));
+  }, [apiMode, overview]);
+
+  const currency = overview?.currency ?? "PKR";
+
   return (
     <div className="space-y-6">
+      {(loadingOverview || overviewError) && (
+        <div className="space-y-2">
+          {loadingOverview && (
+            <div className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs font-semibold text-deep-blue">
+              <Activity className="size-3.5 animate-spin" />
+              Loading live dashboard metrics…
+            </div>
+          )}
+          {overviewError && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800">
+              <span className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                {overviewError}
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void loadOverview()}
+                className="h-7 rounded-lg border-rose-200 bg-white text-xs font-bold text-rose-700 hover:bg-rose-100"
+              >
+                Retry
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* 1. Welcome Banner */}
       <section className="dashboard-welcome relative overflow-hidden rounded-2xl border border-brand-blue/15 bg-gradient-to-r from-sky-50/70 via-white to-sky-50/40 p-5 shadow-xs sm:p-6">
         <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -247,7 +557,7 @@ export function DashboardView({
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               Good Morning,{" "}
               <span className="bg-gradient-to-r from-deep-blue to-brand-blue bg-clip-text text-transparent">
-                Dr. Pharmacist
+                {userName ?? "Dr. Pharmacist"}
               </span>
             </h1>
             <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-slate-500">
@@ -365,19 +675,22 @@ export function DashboardView({
                 <span className="size-2.5 rounded-full bg-brand-blue" />
                 <span>Total Period:</span>
                 <span className="font-bold text-deep-blue">
-                  Rs.{" "}
-                  {chartData[chartRange][chartData[chartRange].length - 1]?.revenue.toLocaleString(
-                    "en-PK",
+                  {formatMoney(
+                    chartData[chartRange][chartData[chartRange].length - 1]?.revenue ?? 0,
+                    currency,
                   )}
                 </span>
               </div>
               <span className="inline-flex items-center gap-0.5 rounded-full bg-mint-soft px-2 py-0.5 text-[11px] font-semibold text-success">
                 <ArrowUpRight className="size-3" />
-                12.5% vs prev
+                {apiMode ? "Live ledger" : "12.5% vs prev"}
               </span>
             </div>
             <div className="hidden text-xs text-muted-foreground sm:block">
-              Avg. per ticket: <strong className="font-semibold text-foreground">Rs. 2,840</strong>
+              Avg. per ticket:{" "}
+              <strong className="font-semibold text-foreground">
+                {formatMoney(apiMode ? (overview?.month.averageSale ?? 0) : 2840, currency)}
+              </strong>
             </div>
           </div>
 
@@ -450,40 +763,50 @@ export function DashboardView({
           </div>
           <div className="grid grid-cols-[minmax(140px,0.9fr)_minmax(120px,1fr)] items-center gap-2 px-3 pb-5 pt-3 sm:px-5">
             <div className="relative h-[220px] min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={categorySales}
-                    dataKey="amount"
-                    nameKey="name"
-                    innerRadius="64%"
-                    outerRadius="88%"
-                    paddingAngle={4}
-                    stroke="none"
-                  >
-                    {categorySales.map((category) => (
-                      <Cell key={category.name} fill={category.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(value) => [`${value}%`, "Sales Volume"]}
-                    contentStyle={{
-                      border: "1px solid var(--border)",
-                      borderRadius: "10px",
-                      background: "var(--popover)",
-                      color: "var(--popover-foreground)",
-                      boxShadow: "var(--shadow-card)",
-                      fontSize: "12px",
-                    }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-[24px] font-bold tracking-tight text-foreground">100%</span>
-                <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Category Mix
-                </span>
-              </div>
+              {categorySales.length === 0 ? (
+                <div className="flex h-full items-center justify-center px-4 text-center text-[11px] text-muted-foreground">
+                  No category sales recorded in the current period.
+                </div>
+              ) : (
+                <>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={categorySales}
+                        dataKey="amount"
+                        nameKey="name"
+                        innerRadius="64%"
+                        outerRadius="88%"
+                        paddingAngle={4}
+                        stroke="none"
+                      >
+                        {categorySales.map((category) => (
+                          <Cell key={category.name} fill={category.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        formatter={(value) => [`${value}%`, "Sales Volume"]}
+                        contentStyle={{
+                          border: "1px solid var(--border)",
+                          borderRadius: "10px",
+                          background: "var(--popover)",
+                          color: "var(--popover-foreground)",
+                          boxShadow: "var(--shadow-card)",
+                          fontSize: "12px",
+                        }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-[24px] font-bold tracking-tight text-foreground">
+                      100%
+                    </span>
+                    <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                      Category Mix
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
             <div className="space-y-2.5 pr-2">
               {categorySales.map((category) => (
@@ -565,61 +888,40 @@ export function DashboardView({
         <Surface>
           <SectionHeading title="Expiring Soon" />
           <div className="divide-y divide-border/70 px-5">
-            <div className="py-3.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-foreground">Risek 40mg</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    Batch MF24081 · 48 units
-                  </p>
+            {expiringBatches.length === 0 && (
+              <p className="py-6 text-center text-[11px] text-muted-foreground">
+                No batches expiring within the next 30 days.
+              </p>
+            )}
+            {expiringBatches.map((batch) => (
+              <div key={`${batch.medicineName}-${batch.batchNumber}`} className="py-3.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-foreground">
+                      {batch.medicineName}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      Batch {batch.batchNumber} · {batch.availableQty} units
+                    </p>
+                  </div>
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "shrink-0 gap-1 px-2 text-[10px] font-semibold",
+                      batch.daysToExpiry <= 7
+                        ? "border-danger/25 bg-danger/10 text-danger"
+                        : "border-warning/25 bg-warning/10 text-warning",
+                    )}
+                  >
+                    <Clock className="size-3" />
+                    {batch.daysToExpiry} days
+                  </Badge>
                 </div>
-                <Badge
-                  variant="outline"
-                  className="shrink-0 gap-1 px-2 text-[10px] font-semibold border-danger/25 bg-danger/10 text-danger"
-                >
-                  <Clock className="size-3" />8 days
-                </Badge>
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  Expiry date: {batch.expiryDate}
+                </p>
               </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">Expiry date: 30 Nov 2026</p>
-            </div>
-            <div className="py-3.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-foreground">
-                    Paracetamol Pediatric Syrup
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    Batch MF24103 · 22 units
-                  </p>
-                </div>
-                <Badge
-                  variant="outline"
-                  className="shrink-0 gap-1 px-2 text-[10px] font-semibold border-warning/25 bg-warning/10 text-warning"
-                >
-                  <Clock className="size-3" />
-                  16 days
-                </Badge>
-              </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">Expiry date: 08 Dec 2026</p>
-            </div>
-            <div className="py-3.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-foreground">Insulin Glargine Pen</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    Batch MF23087 · 6 units
-                  </p>
-                </div>
-                <Badge
-                  variant="outline"
-                  className="shrink-0 gap-1 px-2 text-[10px] font-semibold border-warning/25 bg-warning/10 text-warning"
-                >
-                  <Clock className="size-3" />
-                  26 days
-                </Badge>
-              </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">Expiry date: 18 Dec 2026</p>
-            </div>
+            ))}
           </div>
         </Surface>
 
@@ -627,44 +929,34 @@ export function DashboardView({
         <Surface>
           <SectionHeading title="Expired Stock" />
           <div className="divide-y divide-border/70 px-5">
-            <div className="py-3.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-foreground">Doxycycline 100mg</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    Batch MF22904 · 14 units
-                  </p>
-                </div>
-                <Badge
-                  variant="outline"
-                  className="shrink-0 border-danger/30 bg-danger/10 px-2 text-[10px] font-bold text-danger"
-                >
-                  Expired
-                </Badge>
-              </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">
-                Expired on: <span className="font-semibold text-danger">10 Nov 2026</span>
+            {expiredBatches.length === 0 && (
+              <p className="py-6 text-center text-[11px] text-muted-foreground">
+                No expired stock on hand.
               </p>
-            </div>
-            <div className="py-3.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-foreground">Metformin 500mg</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    Batch MF22817 · 23 units
-                  </p>
+            )}
+            {expiredBatches.map((batch) => (
+              <div key={`${batch.medicineName}-${batch.batchNumber}`} className="py-3.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-foreground">
+                      {batch.medicineName}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      Batch {batch.batchNumber} · {batch.availableQty} units
+                    </p>
+                  </div>
+                  <Badge
+                    variant="outline"
+                    className="shrink-0 border-danger/30 bg-danger/10 px-2 text-[10px] font-bold text-danger"
+                  >
+                    Expired
+                  </Badge>
                 </div>
-                <Badge
-                  variant="outline"
-                  className="shrink-0 border-danger/30 bg-danger/10 px-2 text-[10px] font-bold text-danger"
-                >
-                  Expired
-                </Badge>
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  Expired on: <span className="font-semibold text-danger">{batch.expiryDate}</span>
+                </p>
               </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">
-                Expired on: <span className="font-semibold text-danger">02 Nov 2026</span>
-              </p>
-            </div>
+            ))}
           </div>
         </Surface>
       </section>
@@ -678,27 +970,36 @@ export function DashboardView({
         <Surface>
           <SectionHeading title="Top-Selling Medicines" />
           <div className="divide-y divide-border/70 px-5">
-            {medicines.slice(0, 5).map((med, idx) => (
-              <div key={med.name} className="flex items-center justify-between gap-3 py-3">
+            {topSelling.length === 0 && (
+              <p className="py-6 text-center text-[11px] text-muted-foreground">
+                No sales recorded in the current period.
+              </p>
+            )}
+            {topSelling.map((med, idx) => (
+              <div key={med.medicine} className="flex items-center justify-between gap-3 py-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-sky-soft text-xs font-bold text-brand-blue">
                     #{idx + 1}
                   </span>
                   <div className="min-w-0">
                     <p className="truncate text-xs font-bold text-foreground">
-                      {med.name}{" "}
-                      <span className="font-normal text-muted-foreground">({med.dosage})</span>
+                      {med.medicine}{" "}
+                      {med.dosage && (
+                        <span className="font-normal text-muted-foreground">({med.dosage})</span>
+                      )}
                     </p>
                     <p className="mt-0.5 text-[11px] text-muted-foreground">
-                      {med.category} · {med.manufacturer}
+                      {[med.category, med.manufacturer].filter(Boolean).join(" · ") || "—"}
                     </p>
                   </div>
                 </div>
                 <div className="text-right shrink-0">
                   <p className="text-xs font-bold text-foreground">
-                    Rs. {(med.mrp * 120).toLocaleString()}
+                    {formatMoney(med.revenue, currency)}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">120 units dispensed</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    {med.quantity.toLocaleString()} units dispensed
+                  </p>
                 </div>
               </div>
             ))}
@@ -800,6 +1101,16 @@ export function DashboardView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
+                {sales.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="px-5 py-8 text-center text-[11px] text-muted-foreground"
+                    >
+                      No sales recorded yet.
+                    </td>
+                  </tr>
+                )}
                 {sales.slice(0, 5).map((sale) => (
                   <tr
                     key={sale.invoiceNumber}
@@ -827,18 +1138,32 @@ export function DashboardView({
                     <td className="whitespace-nowrap px-3 py-3">
                       <span className="block font-medium text-foreground">{sale.cashierName}</span>
                       <span className="block text-[10px] text-muted-foreground">
-                        {sale.timestamp}
+                        {apiMode
+                          ? new Date(sale.timestamp).toLocaleString("en-GB", {
+                              day: "2-digit",
+                              month: "short",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })
+                          : sale.timestamp}
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 text-right font-bold text-foreground">
-                      Rs. {sale.netTotal.toLocaleString()}
+                      {formatMoney(sale.netTotal, currency)}
                     </td>
                     <td className="whitespace-nowrap px-5 py-3 text-right">
                       <Badge
                         variant="outline"
-                        className="rounded-full px-2.5 py-0.5 text-[10px] font-bold border-success/30 bg-mint-soft text-success"
+                        className={cn(
+                          "rounded-full px-2.5 py-0.5 text-[10px] font-bold",
+                          sale.status === "Paid"
+                            ? "border-success/30 bg-mint-soft text-success"
+                            : sale.status === "Refunded"
+                              ? "border-danger/30 bg-danger/10 text-danger"
+                              : "border-warning/30 bg-warning/10 text-warning",
+                        )}
                       >
-                        Paid
+                        {sale.status}
                       </Badge>
                     </td>
                   </tr>
@@ -852,76 +1177,65 @@ export function DashboardView({
         <Surface>
           <SectionHeading title="Recent Stock Movements" />
           <div className="divide-y divide-border/70 px-5">
-            <div className="py-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-mint-soft text-success">
-                    <ArrowDownRight className="size-3.5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-foreground">
-                      Panadol Extra 500mg
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
-                      Batch MF24190 · Inward PO-0181
-                    </p>
+            {recentMovements.length === 0 && (
+              <p className="py-6 text-center text-[11px] text-muted-foreground">
+                No stock movements recorded yet.
+              </p>
+            )}
+            {recentMovements.map((movement) => {
+              const increase = movement.quantityChange >= 0;
+              return (
+                <div key={movement.id} className="py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <span
+                        className={cn(
+                          "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg",
+                          increase ? "bg-mint-soft text-success" : "bg-sky-soft text-brand-blue",
+                        )}
+                      >
+                        {increase ? (
+                          <ArrowDownRight className="size-3.5" />
+                        ) : (
+                          <ArrowUpRight className="size-3.5" />
+                        )}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-foreground">
+                          {movement.medicineName}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          {movement.batchNumber ? `Batch ${movement.batchNumber} · ` : ""}
+                          {movement.referenceLabel}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold",
+                        increase ? "bg-mint-soft text-success" : "bg-sky-soft text-brand-blue",
+                      )}
+                    >
+                      {increase ? "+" : ""}
+                      {movement.quantityChange} units
+                    </span>
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between text-[10px] text-muted-foreground pl-9.5">
+                    <span>
+                      {movement.createdAt
+                        ? new Date(movement.createdAt).toLocaleString("en-GB", {
+                            day: "2-digit",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })
+                        : "Just now"}
+                    </span>
+                    <span>{movement.actor || movement.type.replaceAll("_", " ")}</span>
                   </div>
                 </div>
-                <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold bg-mint-soft text-success">
-                  +200 units
-                </span>
-              </div>
-              <div className="mt-1.5 flex items-center justify-between text-[10px] text-muted-foreground pl-9.5">
-                <span>Today, 10:30 AM</span>
-                <span>Dr. Pharmacist</span>
-              </div>
-            </div>
-
-            <div className="py-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-sky-soft text-brand-blue">
-                    <ArrowUpRight className="size-3.5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-foreground">Augmentin 625mg</p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
-                      Batch MF24177 · Sale INV-10482
-                    </p>
-                  </div>
-                </div>
-                <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold bg-sky-soft text-brand-blue">
-                  -2 packs
-                </span>
-              </div>
-              <div className="mt-1.5 flex items-center justify-between text-[10px] text-muted-foreground pl-9.5">
-                <span>Today, 10:42 AM</span>
-                <span>S. Khan</span>
-              </div>
-            </div>
-
-            <div className="py-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600">
-                    <AlertTriangle className="size-3.5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-foreground">Metformin 500mg</p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
-                      Batch MF22817 · Expired Quarantine
-                    </p>
-                  </div>
-                </div>
-                <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold bg-rose-50 text-rose-600">
-                  -23 units
-                </span>
-              </div>
-              <div className="mt-1.5 flex items-center justify-between text-[10px] text-muted-foreground pl-9.5">
-                <span>Today, 09:15 AM</span>
-                <span>Dr. Pharmacist</span>
-              </div>
-            </div>
+              );
+            })}
           </div>
         </Surface>
       </section>
@@ -937,9 +1251,16 @@ export function DashboardView({
               <span>Invoice #{selectedInvoice?.invoiceNumber}</span>
               <Badge
                 variant="outline"
-                className="border-success/30 bg-mint-soft text-success text-[10px] font-bold"
+                className={cn(
+                  "text-[10px] font-bold",
+                  selectedInvoice?.status === "Paid"
+                    ? "border-success/30 bg-mint-soft text-success"
+                    : selectedInvoice?.status === "Refunded"
+                      ? "border-danger/30 bg-danger/10 text-danger"
+                      : "border-warning/30 bg-warning/10 text-warning",
+                )}
               >
-                Paid
+                {selectedInvoice?.status}
               </Badge>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -967,7 +1288,7 @@ export function DashboardView({
               <div className="flex items-center justify-between border-t border-border/80 pt-3 text-sm font-bold">
                 <span>Grand Total</span>
                 <span className="text-brand-blue font-extrabold">
-                  Rs. {selectedInvoice.netTotal.toLocaleString()}
+                  {formatMoney(selectedInvoice.netTotal, currency)}
                 </span>
               </div>
             </div>
@@ -995,8 +1316,8 @@ interface DashboardMetricItem {
   label: string;
   value: string;
   detail: string;
-  change: string;
-  direction: string;
+  change?: string;
+  direction?: string;
   icon: LucideIcon;
   tone: string;
   sparkline: number[];
@@ -1013,7 +1334,11 @@ function MetricCard({ metric }: { metric: DashboardMetricItem }) {
     orange: { container: "border-warning/30 bg-warning/15", icon: "text-warning" },
   };
 
-  const style = toneClasses[metric.tone] ?? toneClasses.blue;
+  const style = toneClasses[metric.tone] ??
+    toneClasses["blue"] ?? {
+      container: "",
+      icon: "",
+    };
 
   return (
     <article className="group min-w-0 rounded-2xl border border-border/80 bg-card p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-blue/30 hover:shadow-card-hover flex flex-col justify-between">
@@ -1107,11 +1432,11 @@ function MiniSparkline({ data, tone }: { data: number[]; tone: string }) {
 }
 
 interface QuickActionItem {
+  id: string;
   label: string;
-  desc: string;
+  subtitle: string;
   icon: LucideIcon;
   tone: string;
-  targetView: string;
 }
 
 function QuickActionButton({ item, onSelect }: { item: QuickActionItem; onSelect: () => void }) {

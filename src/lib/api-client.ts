@@ -9,10 +9,13 @@
  * failure is surfaced to the user.
  */
 
-const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() ?? "";
+const rawBaseUrl = (import.meta.env["VITE_API_BASE_URL"] as string | undefined)?.trim() ?? "";
 
 export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, "");
-export const isApiMode = API_BASE_URL.length > 0;
+
+export function isApiMode(): boolean {
+  return API_BASE_URL.length > 0;
+}
 
 const CSRF_COOKIE = "mf_csrf";
 
@@ -49,11 +52,11 @@ export function getCsrfToken(): string | null {
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 interface RequestOptions {
-  method?: Method;
+  method?: Method | undefined;
   body?: unknown;
-  query?: Record<string, string | number | boolean | undefined | null>;
-  headers?: Record<string, string>;
-  signal?: AbortSignal;
+  query?: Record<string, string | number | boolean | undefined | null> | undefined;
+  headers?: Record<string, string> | undefined;
+  signal?: AbortSignal | undefined;
 }
 
 interface Envelope<T> {
@@ -77,8 +80,12 @@ function buildUrl(path: string, query?: RequestOptions["query"]): string {
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  if (!isApiMode) {
-    throw new ApiError(0, "API_DISABLED", "The API is not configured (VITE_API_BASE_URL is unset).");
+  if (!isApiMode()) {
+    throw new ApiError(
+      0,
+      "API_DISABLED",
+      "The API is not configured (VITE_API_BASE_URL is unset).",
+    );
   }
 
   const method = options.method ?? "GET";
@@ -98,14 +105,11 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   let response: Response;
+  const init: RequestInit = { method, headers, credentials: "include" };
+  if (body !== undefined) init.body = body;
+  if (options.signal) init.signal = options.signal;
   try {
-    response = await fetch(buildUrl(path, options.query), {
-      method,
-      headers,
-      body,
-      credentials: "include",
-      signal: options.signal,
-    });
+    response = await fetch(buildUrl(path, options.query), init);
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new ApiError(
@@ -124,9 +128,9 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   if (!response.ok) {
-    const envelope = payload as
-      | { error?: { code?: string; message?: string; details?: unknown } }
-      | null;
+    const envelope = payload as {
+      error?: { code?: string; message?: string; details?: unknown };
+    } | null;
     throw new ApiError(
       response.status,
       envelope?.error?.code ?? `HTTP_${response.status}`,
@@ -152,8 +156,12 @@ async function requestEnvelope<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<{ data: T; meta?: Envelope<T>["meta"] }> {
-  if (!isApiMode) {
-    throw new ApiError(0, "API_DISABLED", "The API is not configured (VITE_API_BASE_URL is unset).");
+  if (!isApiMode()) {
+    throw new ApiError(
+      0,
+      "API_DISABLED",
+      "The API is not configured (VITE_API_BASE_URL is unset).",
+    );
   }
   const method = options.method ?? "GET";
   const headers = new Headers(options.headers);
@@ -169,13 +177,10 @@ async function requestEnvelope<T>(
     if (token) headers.set("x-csrf-token", token);
   }
 
-  const response = await fetch(buildUrl(path, options.query), {
-    method,
-    headers,
-    body,
-    credentials: "include",
-    signal: options.signal,
-  });
+  const init: RequestInit = { method, headers, credentials: "include" };
+  if (body !== undefined) init.body = body;
+  if (options.signal) init.signal = options.signal;
+  const response = await fetch(buildUrl(path, options.query), init);
   const text = await response.text();
   let payload: unknown = null;
   try {
@@ -184,9 +189,9 @@ async function requestEnvelope<T>(
     payload = null;
   }
   if (!response.ok) {
-    const envelope = payload as
-      | { error?: { code?: string; message?: string; details?: unknown } }
-      | null;
+    const envelope = payload as {
+      error?: { code?: string; message?: string; details?: unknown };
+    } | null;
     throw new ApiError(
       response.status,
       envelope?.error?.code ?? `HTTP_${response.status}`,

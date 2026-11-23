@@ -123,6 +123,21 @@ npm run openapi:generate   # writes docs/openapi.json
 In development the interactive UI is at `/docs`; it is disabled when
 `NODE_ENV=production` unless `enableDocs` is explicitly enabled.
 
+## 8. End-to-end smoke test
+
+With the API running and seeded, exercise every major workflow from the shell:
+
+```bash
+API_BASE_URL=http://127.0.0.1:4000/api/v1 \
+ADMIN_EMAIL=admin@mediflow.local \
+ADMIN_PASSWORD='MediFlow!Dev2026' \
+./scripts/smoke-e2e.sh
+```
+
+It requires `curl` and `jq`, prints `PASS`/`FAIL` per check and exits non-zero on
+failure. It creates sales, returns, purchase orders and a temporary cashier, so
+run it against a development database, not production.
+
 ## Production checklist
 
 - `NODE_ENV=production`, `COOKIE_SECURE=true`, HTTPS termination in front of the API.

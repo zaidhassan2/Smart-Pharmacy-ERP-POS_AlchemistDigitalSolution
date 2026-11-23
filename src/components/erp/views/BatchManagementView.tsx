@@ -104,7 +104,6 @@ export function BatchManagementView({ medicines }: BatchManagementViewProps) {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Batch-Wise Inventory Management
           </h1>
-
         </div>
       </div>
 

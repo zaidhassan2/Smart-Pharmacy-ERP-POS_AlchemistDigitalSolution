@@ -32,7 +32,7 @@ interface LoginModalProps {
   onClose: () => void;
   onLogin: (role: Role, initialView: string) => void;
   /** When provided, credentials are verified by the backend. */
-  onAuthenticate?: (email: string, password: string) => Promise<Role>;
+  onAuthenticate?: ((email: string, password: string) => Promise<Role>) | undefined;
   apiMode?: boolean;
 }
 
@@ -51,15 +51,11 @@ export function LoginModal({
   const [adminEmail, setAdminEmail] = useState(
     apiMode ? "admin@mediflow.local" : "sarah.khan@mediflow.pk",
   );
-  const [adminPassword, setAdminPassword] = useState(
-    apiMode ? "" : "pharmacy2026@drap",
-  );
+  const [adminPassword, setAdminPassword] = useState(apiMode ? "" : "pharmacy2026@drap");
   const [adminLicense, setAdminLicense] = useState("DRAP-LHR-9941");
 
   // Cashier form state
-  const [cashierId, setCashierId] = useState(
-    apiMode ? "cashier@mediflow.local" : "CASHIER-01",
-  );
+  const [cashierId, setCashierId] = useState(apiMode ? "cashier@mediflow.local" : "CASHIER-01");
   const [cashierPin, setCashierPin] = useState(apiMode ? "" : "1234");
   const [counterTerminal, setCounterTerminal] = useState("Counter #1 - Main Outpatient");
 

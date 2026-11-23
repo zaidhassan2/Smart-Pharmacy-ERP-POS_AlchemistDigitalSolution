@@ -16,6 +16,7 @@ import type {
 } from "@/types/pharmacy";
 
 export { isApiMode };
+export { errorMessage } from "./api-client";
 
 export interface SessionUser {
   id: string;
@@ -32,6 +33,25 @@ export interface AuthResponse {
   user: SessionUser;
   csrfToken?: string;
   settings?: ApiSettings;
+}
+
+/**
+ * The API returns role keys (`ADMIN_PHARMACIST`, `CASHIER`); the UI uses the
+ * two-value `Role` union. Normalise at the boundary so every consumer gets a
+ * value it can compare against.
+ */
+function normalizeRole(role: string): Role {
+  return role.toUpperCase().includes("CASHIER") ? "cashier" : "admin";
+}
+
+function normalizeAuthResponse(response: AuthResponse): AuthResponse {
+  return {
+    ...response,
+    user: {
+      ...response.user,
+      role: normalizeRole(String(response.user.role)),
+    },
+  };
 }
 
 export type ApiSettings = PharmacySettings & {
@@ -66,7 +86,7 @@ export type ApiMedicine = Medicine & {
   batches: ApiBatch[];
 };
 
-export type ApiCategory = CategoryInfo & { isActive?: boolean };
+export type ApiCategory = CategoryInfo & { isActive?: boolean; icon?: string | null };
 export type ApiSupplier = Supplier & { ntn?: string; notes?: string; isActive?: boolean };
 export type ApiPurchaseOrder = PurchaseOrder & {
   rawStatus: string;
@@ -281,29 +301,53 @@ export interface ApiReportExpiry {
   }>;
 }
 
+export interface ApiInvoiceItem {
+  id: string;
+  medicineId?: string | null;
+  medicineName: string;
+  genericFormula?: string;
+  categorySuggestion?: string;
+  batchNumber: string;
+  mfgDate?: string | null;
+  expiryDate?: string | null;
+  quantity: number;
+  unitPrice: number;
+  mrp: number;
+  confidence?: number;
+  matchStatus?: string;
+  purchaseOrderItemId?: string | null;
+  note?: string;
+}
+
 export interface ApiInvoice {
   id: string;
-  supplierId: string;
+  supplierId: string | null;
   supplierName?: string;
+  purchaseOrderId?: string | null;
+  purchaseOrderNumber?: string | null;
   invoiceNumber?: string | null;
   invoiceDate?: string | null;
-  status: string;
-  totalAmount?: number;
-  fileName?: string;
+  originalFilename?: string;
   fileType?: string;
-  uploadedAt?: string;
+  fileSize?: number;
+  status: string;
+  totalAmount?: number | null;
+  notes?: string;
+  verifiedBy?: string | null;
+  verifiedAt?: string | null;
+  postedAt?: string | null;
   createdAt?: string;
-  items?: Array<{
+  updatedAt?: string;
+  receipt?: { id: string; receiptNumber: string; receivedAt: string } | null;
+  jobs?: Array<{
     id: string;
-    medicineId?: string | null;
-    medicineName: string;
-    batchNumber: string;
-    expiryDate: string;
-    quantity: number;
-    unitPrice: number;
-    mrp: number;
-    matchStatus?: string;
+    status: string;
+    provider: string | null;
+    attempts: number;
+    error: string | null;
+    createdAt: string;
   }>;
+  items?: ApiInvoiceItem[];
 }
 
 export interface ApiQuote {
@@ -342,9 +386,11 @@ export const authApi = {
   async login(email: string, password: string): Promise<AuthResponse> {
     const result = await api.post<AuthResponse>("/auth/login", { email, password });
     if (result.csrfToken) setCsrfToken(result.csrfToken);
-    return result;
+    return normalizeAuthResponse(result);
   },
-  me: () => api.get<AuthResponse>("/auth/me"),
+  async me(): Promise<AuthResponse> {
+    return normalizeAuthResponse(await api.get<AuthResponse>("/auth/me"));
+  },
   logout: () => api.post<{ loggedOut: boolean }>("/auth/logout"),
   refresh: () => api.post<{ refreshed: boolean; csrfToken: string }>("/auth/refresh"),
   changePassword: (currentPassword: string, newPassword: string) =>
@@ -356,12 +402,12 @@ export const catalogueApi = {
     api.get<ApiCategory[]>("/categories", { includeArchived: String(includeArchived) }),
   createCategory: (body: {
     name: string;
-    description?: string;
-    icon?: string;
-    color?: string;
-    isActive?: boolean;
+    description?: string | undefined;
+    icon?: string | undefined;
+    color?: string | undefined;
+    isActive?: boolean | undefined;
   }) => api.post<ApiCategory>("/categories", body),
-  updateCategory: (id: string, body: Partial<ApiCategory>) =>
+  updateCategory: (id: string, body: Record<string, unknown>) =>
     api.patch<ApiCategory>(`/categories/${id}`, body),
   deleteCategory: (id: string) => api.delete<{ archived?: boolean }>(`/categories/${id}`),
 
@@ -428,11 +474,11 @@ export const posApi = {
   sell: (
     body: {
       items: Array<{ medicineId: string; quantity: number }>;
-      discountPercent?: number;
-      customerId?: string;
-      paymentMethod?: string;
-      amountPaid?: number;
-      notes?: string;
+      discountPercent?: number | undefined;
+      customerId?: string | undefined;
+      paymentMethod?: string | undefined;
+      amountPaid?: number | undefined;
+      notes?: string | undefined;
     },
     idempotencyKey?: string,
   ) =>
@@ -507,13 +553,66 @@ export const alertApi = {
       resolved: number;
       total: number;
     }>("/alerts/summary"),
-  evaluate: () => api.post<{ created: number; updated: number; resolved: number }>("/alerts/evaluate"),
-  acknowledge: (id: string) => api.post<ApiAlert>(`/alerts/${id}/acknowledge`),
-  resolve: (id: string) => api.post<ApiAlert>(`/alerts/${id}/resolve`),
+  evaluate: () =>
+    api.post<{ created: number; updated: number; resolved: number }>("/alerts/evaluate"),
+  acknowledge: (id: string) => api.patch<ApiAlert>(`/alerts/${id}/acknowledge`),
+  resolve: (id: string) => api.patch<ApiAlert>(`/alerts/${id}/resolve`),
 };
 
+export interface ApiSalesSummary {
+  saleCount: number;
+  grossSales: number;
+  discounts: number;
+  tax: number;
+  refunds: number;
+  netSales: number;
+  cogs: number;
+  grossProfit: number;
+  averageSale: number;
+}
+
+export interface ApiDashboardOverview {
+  currency: string;
+  timezone: string;
+  today: ApiSalesSummary;
+  month: ApiSalesSummary;
+  inventory: {
+    quantity: number;
+    costValue: number;
+    retailValue: number;
+    batchCount: number;
+    expiredQuantity: number;
+    expiredCostValue: number;
+    expiredBatchCount: number;
+  };
+  counts: {
+    totalMedicines: number;
+    pendingPurchaseOrders: number;
+    lowStock: number;
+    expiring: number;
+    expiredBatches: number;
+    openAlerts: number;
+  };
+  salesTrend: Array<{ month: string; sales: number; cogs: number; profit: number }>;
+  salesByCategory: Array<{ name: string; revenue: number; quantity: number }>;
+  topMedicines: Array<{ medicine: string; quantity: number; revenue: number }>;
+  recentSales: ApiSale[];
+  recentMovements: Array<{
+    id: string;
+    medicineName: string;
+    batchNumber: string | null;
+    type: string;
+    quantityChange: number;
+    previousQty: number;
+    newQty: number;
+    createdAt: string;
+    referenceType: string | null;
+    referenceId: string | null;
+  }>;
+}
+
 export const dashboardApi = {
-  overview: () => api.get<Record<string, unknown>>("/dashboard/overview"),
+  overview: () => api.get<ApiDashboardOverview>("/dashboard/overview"),
 };
 
 export const reportApi = {
@@ -556,7 +655,9 @@ export const invoiceApi = {
     form.append("supplierId", supplierId);
     return api.post<ApiInvoice>("/invoices/upload", form);
   },
-  process: (id: string) => api.post<ApiInvoice>(`/invoices/${id}/process`),
+  get: (id: string) => api.get<ApiInvoice>(`/invoices/${id}`),
+  process: (id: string) =>
+    api.post<{ invoice: ApiInvoice; warning?: string }>(`/invoices/${id}/process`),
   updateItems: (id: string, body: Record<string, unknown>) =>
     api.patch<ApiInvoice>(`/invoices/${id}/items`, body),
   verify: (id: string) => api.post<ApiInvoice>(`/invoices/${id}/verify`),
