@@ -6,17 +6,31 @@ import { toast } from "sonner";
 import type { Medicine, MedicineCategory, Supplier } from "@/types/pharmacy";
 
 export interface ManualStockInwardData {
+  medicineId?: string | undefined;
   medicineName: string;
   batchNumber: string;
+  mfgDate: string;
+  expiryDate: string;
   quantity: number;
   purchasePrice: number;
   mrp: number;
+  supplierId?: string | undefined;
+  invoiceRef?: string | undefined;
+  notes?: string | undefined;
+  newMedicine?:
+    | {
+        name: string;
+        genericFormula: string;
+        category: MedicineCategory;
+        manufacturer?: string | undefined;
+      }
+    | undefined;
 }
 
 interface ManualStockEntryViewProps {
   medicines: Medicine[];
   suppliers: Supplier[];
-  onStockAdded?: (data: ManualStockInwardData) => void;
+  onStockAdded?: (data: ManualStockInwardData) => Promise<boolean | void> | boolean | void;
 }
 
 export function ManualStockEntryView({
@@ -24,6 +38,7 @@ export function ManualStockEntryView({
   suppliers,
   onStockAdded,
 }: ManualStockEntryViewProps) {
+  const [submitting, setSubmitting] = useState(false);
   const [isExisting, setIsExisting] = useState(true);
   const [selectedMedId, setSelectedMedId] = useState(medicines[0]?.id || "");
   const [customName, setCustomName] = useState("");
@@ -41,7 +56,7 @@ export function ManualStockEntryView({
   const [invoiceRef, setInvoiceRef] = useState("INV-SUP-9081");
   const [notes, setNotes] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const medName = isExisting
       ? medicines.find((m) => m.id === selectedMedId)?.name || "Medicine"
@@ -52,16 +67,41 @@ export function ManualStockEntryView({
       return;
     }
 
-    toast.success(`Successfully recorded inward stock for ${medName} (Batch: ${batchNumber})`);
-    if (onStockAdded) {
-      onStockAdded({
-        medicineName: medName,
-        batchNumber,
-        quantity,
-        purchasePrice,
-        mrp,
-      });
+    if (!expiryDate) {
+      toast.error("An expiry date is required for every batch.");
+      return;
     }
+
+    if (onStockAdded) {
+      setSubmitting(true);
+      try {
+        const result = await onStockAdded({
+          medicineId: isExisting ? selectedMedId : undefined,
+          medicineName: medName,
+          batchNumber,
+          mfgDate,
+          expiryDate,
+          quantity,
+          purchasePrice,
+          mrp,
+          supplierId: supplierId || undefined,
+          invoiceRef: invoiceRef || undefined,
+          notes: notes || undefined,
+          newMedicine: isExisting
+            ? undefined
+            : {
+                name: customName,
+                genericFormula: genericFormula || customName,
+                category,
+                manufacturer: manufacturer || undefined,
+              },
+        });
+        if (result === false) return;
+      } finally {
+        setSubmitting(false);
+      }
+    }
+    toast.success(`Successfully recorded inward stock for ${medName} (Batch: ${batchNumber})`);
   };
 
   const handleSaveDraft = () => {
@@ -353,9 +393,11 @@ export function ManualStockEntryView({
             </Button>
             <Button
               type="submit"
-              className="rounded-xl bg-brand-blue hover:bg-deep-blue text-white text-xs font-bold"
+              disabled={submitting}
+              className="rounded-xl bg-brand-blue hover:bg-deep-blue text-white text-xs font-bold disabled:opacity-60"
             >
-              <PackagePlus className="size-4 mr-1.5" /> Confirm Stock Inward
+              <PackagePlus className="size-4 mr-1.5" />
+              {submitting ? "Posting..." : "Confirm Stock Inward"}
             </Button>
           </div>
         </div>

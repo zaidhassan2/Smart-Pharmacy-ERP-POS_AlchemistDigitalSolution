@@ -1,0 +1,54 @@
+{
+  "name": "mediflow-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MediFlow ERP pharmacy management backend (Fastify + PostgreSQL + Prisma)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "prisma:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:push": "prisma db push",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:seed:demo": "SEED_DEMO_DATA=true tsx prisma/seed.ts",
+    "db:reset": "prisma migrate reset --force",
+    "provision:admin": "tsx scripts/provision-admin.ts",
+    "alerts:evaluate": "tsx scripts/evaluate-alerts.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "openapi:generate": "tsx scripts/generate-openapi.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.5",
+    "@fastify/cors": "11.4.3",
+    "@fastify/helmet": "13.2.0",
+    "@fastify/multipart": "10.1.9",
+    "@fastify/rate-limit": "11.3.0",
+    "@fastify/static": "10.1.12",
+    "@fastify/swagger": "9.9.5",
+    "@fastify/swagger-ui": "6.1.5",
+    "@prisma/client": "6.19.3",
+    "argon2": "0.45.2",
+    "date-fns": "4.1.0",
+    "decimal.js": "10.6.0",
+    "dotenv": "17.2.3",
+    "fastify": "5.12.8",
+    "fastify-plugin": "5.1.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "22.16.5",
+    "pino-pretty": "13.2.0",
+    "prisma": "6.19.3",
+    "tsx": "4.23.15",
+    "typescript": "5.8.3",
+    "vitest": "3.2.4"
+  }
+}

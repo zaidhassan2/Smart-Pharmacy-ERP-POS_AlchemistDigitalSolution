@@ -33,8 +33,12 @@ import type { Medicine, CartItem, Customer, SaleTransaction, Batch } from "@/typ
 interface PointOfSaleViewProps {
   medicines: Medicine[];
   customers: Customer[];
-  onCompleteSale: (sale: SaleTransaction) => void;
+  onCompleteSale: (
+    sale: SaleTransaction,
+  ) => Promise<SaleTransaction | null> | SaleTransaction | void;
   cashierName: string;
+  busy?: boolean;
+  taxRate?: number;
 }
 
 export function PointOfSaleView({
@@ -42,6 +46,8 @@ export function PointOfSaleView({
   customers,
   onCompleteSale,
   cashierName,
+  busy = false,
+  taxRate = 0,
 }: PointOfSaleViewProps) {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -92,6 +98,7 @@ export function PointOfSaleView({
     );
     if (existingIndex >= 0) {
       const current = cart[existingIndex];
+      if (!current) return;
       if (current.quantity + 1 > current.selectedBatch.availableQty) {
         toast.warning(
           `Cannot exceed available batch quantity of ${current.selectedBatch.availableQty}`,
@@ -99,9 +106,10 @@ export function PointOfSaleView({
         return;
       }
       const updated = [...cart];
-      updated[existingIndex].quantity += 1;
-      updated[existingIndex].total =
-        updated[existingIndex].quantity * updated[existingIndex].unitPrice;
+      const line = updated[existingIndex];
+      if (!line) return;
+      line.quantity += 1;
+      line.total = line.quantity * line.unitPrice;
       setCart(updated);
     } else {
       const newItem: CartItem = {
@@ -125,6 +133,7 @@ export function PointOfSaleView({
   const updateQuantity = (index: number, delta: number) => {
     const updated = [...cart];
     const item = updated[index];
+    if (!item) return;
     const newQty = item.quantity + delta;
     if (newQty <= 0) {
       updated.splice(index, 1);
@@ -149,7 +158,7 @@ export function PointOfSaleView({
   const discountAmount = (subtotal * discountPercent) / 100;
   const netTotal = Math.max(0, subtotal - discountAmount);
 
-  const handleCheckout = () => {
+  const handleCheckout = async () => {
     if (cart.length === 0) {
       toast.error("Cart is empty.");
       return;
@@ -168,12 +177,13 @@ export function PointOfSaleView({
       cashierName,
       timestamp: "Today, Just now",
       items: cart.map((it) => ({
+        medicineId: it.medicineId,
         medicineName: it.medicineName,
         batchNumber: it.selectedBatch.batchNumber,
         quantity: it.quantity,
         unitPrice: it.unitPrice,
         subtotal: it.total,
-      })),
+      })) as SaleTransaction["items"],
       subtotal,
       discount: discountAmount,
       tax: 0,
@@ -182,11 +192,13 @@ export function PointOfSaleView({
       status: "Paid",
     };
 
-    onCompleteSale(newSale);
-    setLastSale(newSale);
+    const completed = await onCompleteSale(newSale);
+    if (completed === null) return;
+    const receipt = completed ?? newSale;
+    setLastSale(receipt);
     setCart([]);
     setIsReceiptOpen(true);
-    toast.success(`Transaction ${newSale.invoiceNumber} completed successfully!`);
+    toast.success(`Transaction ${receipt.invoiceNumber} completed successfully!`);
   };
 
   return (
@@ -197,9 +209,7 @@ export function PointOfSaleView({
           <span className="flex size-7 items-center justify-center rounded-lg bg-emerald-600 text-white font-bold text-xs">
             POS
           </span>
-          <h1 className="text-base font-bold text-slate-900">
-            Point of Sale Terminal
-          </h1>
+          <h1 className="text-base font-bold text-slate-900">Point of Sale Terminal</h1>
         </div>
         <div className="flex items-center gap-2">
           <Badge
@@ -435,8 +445,8 @@ export function PointOfSaleView({
                 </div>
               </div>
               <div className="flex justify-between text-slate-600">
-                <span>Sales Tax (0%)</span>
-                <span>Rs. 0.00</span>
+                <span>Sales Tax ({taxRate}%)</span>
+                <span>Calculated at checkout</span>
               </div>
               <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-extrabold text-slate-900">
                 <span>Net Total Payable</span>
@@ -463,11 +473,11 @@ export function PointOfSaleView({
             </div>
 
             <Button
-              onClick={handleCheckout}
-              disabled={cart.length === 0}
-              className="w-full mt-4 h-11 rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-500 shadow-sm"
+              onClick={() => void handleCheckout()}
+              disabled={cart.length === 0 || busy}
+              className="w-full mt-4 h-11 rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-500 shadow-sm disabled:opacity-60"
             >
-              Complete Sale & Print Receipt
+              {busy ? "Posting sale..." : "Complete Sale & Print Receipt"}
             </Button>
           </div>
         </div>

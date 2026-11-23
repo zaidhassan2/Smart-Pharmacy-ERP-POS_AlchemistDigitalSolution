@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { RotateCcw, Search, FileText, CheckCircle2, AlertTriangle, Printer } from "lucide-react";
+import { RotateCcw, Search, CheckCircle2, XCircle, Wallet, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -17,14 +16,44 @@ import type { SaleTransaction, CustomerReturn } from "@/types/pharmacy";
 interface CustomerReturnsViewProps {
   sales: SaleTransaction[];
   customerReturns: CustomerReturn[];
-  onAddReturn: (ret: CustomerReturn) => void;
+  onAddReturn: (ret: CustomerReturn) => Promise<CustomerReturn | null> | CustomerReturn | void;
+  onInspectReturn?: ((id: string, decision: "approve" | "reject" | "refund") => void) | undefined;
+  busy?: boolean;
+  apiMode?: boolean;
   cashierName: string;
+}
+
+const RETURN_STATUS_LABELS: Record<string, string> = {
+  PENDING_INSPECTION: "Pending Inspection",
+  APPROVED: "Approved",
+  REJECTED: "Rejected",
+  REFUNDED: "Refunded",
+};
+
+function rawStatusOf(ret: CustomerReturn): string {
+  return (ret as CustomerReturn & { rawStatus?: string }).rawStatus ?? "";
+}
+
+function statusClass(status: string) {
+  switch (status) {
+    case "APPROVED":
+      return "border-emerald-200 bg-emerald-50 text-emerald-700";
+    case "REJECTED":
+      return "border-rose-200 bg-rose-50 text-rose-700";
+    case "REFUNDED":
+      return "border-sky-200 bg-sky-50 text-sky-700";
+    default:
+      return "border-amber-200 bg-amber-50 text-amber-800";
+  }
 }
 
 export function CustomerReturnsView({
   sales,
   customerReturns,
   onAddReturn,
+  onInspectReturn,
+  busy = false,
+  apiMode = false,
   cashierName,
 }: CustomerReturnsViewProps) {
   const [invoiceQuery, setInvoiceQuery] = useState("");
@@ -35,6 +64,14 @@ export function CustomerReturnsView({
     useState<CustomerReturn["items"][0]["reason"]>("Customer Changed Mind");
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
   const [lastReturn, setLastReturn] = useState<CustomerReturn | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const eligibleQty = (sale: SaleTransaction, index: number) => {
+    const item = sale.items[index] as SaleTransaction["items"][number] & {
+      returnedQty?: number;
+    };
+    return Math.max(0, item.quantity - (item.returnedQty ?? 0));
+  };
 
   const handleSearchInvoice = (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,12 +90,21 @@ export function CustomerReturnsView({
     }
   };
 
-  const handleConfirmReturn = () => {
+  const handleConfirmReturn = async () => {
     if (!matchedSale || selectedItemIndex === null) return;
     const item = matchedSale.items[selectedItemIndex];
+    if (!item) {
+      toast.error("Select a valid sale line.");
+      return;
+    }
+    const eligible = eligibleQty(matchedSale, selectedItemIndex);
 
-    if (returnQty <= 0 || returnQty > item.quantity) {
-      toast.error(`Return quantity must be between 1 and ${item.quantity}`);
+    if (eligible <= 0) {
+      toast.error("Every unit on this line has already been returned.");
+      return;
+    }
+    if (returnQty <= 0 || returnQty > eligible) {
+      toast.error(`Return quantity must be between 1 and ${eligible}`);
       return;
     }
 
@@ -84,13 +130,26 @@ export function CustomerReturnsView({
       processedBy: cashierName,
     };
 
-    onAddReturn(newReturn);
-    setLastReturn(newReturn);
-    setMatchedSale(null);
-    setSelectedItemIndex(null);
-    setInvoiceQuery("");
-    setIsReceiptOpen(true);
-    toast.success(`Return #${newReturn.returnNumber} processed. Refund: Rs. ${refund.toFixed(2)}`);
+    setSubmitting(true);
+    try {
+      const created = await onAddReturn(newReturn);
+      if (created === null) return;
+      const record = created ?? newReturn;
+      setLastReturn(record);
+      setMatchedSale(null);
+      setSelectedItemIndex(null);
+      setInvoiceQuery("");
+      setIsReceiptOpen(true);
+      if (apiMode) {
+        toast.success(
+          `Return ${record.returnNumber} recorded. Stock is quarantined pending pharmacist inspection.`,
+        );
+      } else {
+        toast.success(`Return #${record.returnNumber} processed. Refund: Rs. ${refund.toFixed(2)}`);
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -100,8 +159,8 @@ export function CustomerReturnsView({
           Patient & Customer Returns
         </h1>
         <p className="mt-1 text-xs text-slate-500">
-          Process verified cash refunds against original sales invoices with original batch lot
-          tracking.
+          Process verified refunds against original sales invoices with original batch lot tracking.
+          Returned stock is quarantined until a pharmacist inspects it.
         </p>
       </div>
 
@@ -150,41 +209,45 @@ export function CustomerReturnsView({
                 Step 2: Select Purchased Item to Return
               </p>
               <div className="space-y-1.5">
-                {matchedSale.items.map((it, idx) => (
-                  <label
-                    key={idx}
-                    className={`flex items-center justify-between p-2.5 rounded-lg border cursor-pointer text-xs transition-colors ${
-                      selectedItemIndex === idx
-                        ? "border-brand-blue bg-white shadow-2xs"
-                        : "border-slate-200 bg-white/70 hover:bg-white"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name="returnItem"
-                        checked={selectedItemIndex === idx}
-                        onChange={() => {
-                          setSelectedItemIndex(idx);
-                          setReturnQty(1);
-                        }}
-                      />
-                      <div>
-                        <p className="font-bold text-slate-900">{it.medicineName}</p>
-                        <p className="text-[10px] text-slate-500">
-                          Original Batch: {it.batchNumber} · Unit Price: Rs.{" "}
-                          {it.unitPrice.toFixed(2)}
-                        </p>
+                {matchedSale.items.map((it, idx) => {
+                  const eligible = eligibleQty(matchedSale, idx);
+                  return (
+                    <label
+                      key={idx}
+                      className={`flex items-center justify-between p-2.5 rounded-lg border cursor-pointer text-xs transition-colors ${
+                        selectedItemIndex === idx
+                          ? "border-brand-blue bg-white shadow-2xs"
+                          : "border-slate-200 bg-white/70 hover:bg-white"
+                      } ${eligible === 0 ? "opacity-50" : ""}`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="returnItem"
+                          disabled={eligible === 0}
+                          checked={selectedItemIndex === idx}
+                          onChange={() => {
+                            setSelectedItemIndex(idx);
+                            setReturnQty(1);
+                          }}
+                        />
+                        <div>
+                          <p className="font-bold text-slate-900">{it.medicineName}</p>
+                          <p className="text-[10px] text-slate-500">
+                            Original Batch: {it.batchNumber} · Unit Price: Rs.{" "}
+                            {it.unitPrice.toFixed(2)}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <div className="text-right">
-                      <span className="font-bold text-slate-900">{it.quantity} purchased</span>
-                      <span className="block text-[10px] text-emerald-700 font-semibold">
-                        Eligible: {it.quantity}
-                      </span>
-                    </div>
-                  </label>
-                ))}
+                      <div className="text-right">
+                        <span className="font-bold text-slate-900">{it.quantity} purchased</span>
+                        <span className="block text-[10px] text-emerald-700 font-semibold">
+                          Eligible: {eligible}
+                        </span>
+                      </div>
+                    </label>
+                  );
+                })}
               </div>
             </div>
 
@@ -198,13 +261,13 @@ export function CustomerReturnsView({
                   <Input
                     type="number"
                     min="1"
-                    max={matchedSale.items[selectedItemIndex].quantity}
+                    max={eligibleQty(matchedSale, selectedItemIndex)}
                     value={returnQty}
                     onChange={(e) => setReturnQty(Number(e.target.value))}
                     className="mt-1 h-9 rounded-xl font-bold"
                   />
                   <span className="text-[10px] text-slate-500">
-                    Max eligible: {matchedSale.items[selectedItemIndex].quantity} units
+                    Max eligible: {eligibleQty(matchedSale, selectedItemIndex)} units
                   </span>
                 </div>
                 <div>
@@ -233,14 +296,22 @@ export function CustomerReturnsView({
                 <div className="text-xs">
                   Refund Amount:{" "}
                   <strong className="text-emerald-700 font-extrabold text-sm">
-                    Rs. {(returnQty * matchedSale.items[selectedItemIndex].unitPrice).toFixed(2)}
+                    Rs.{" "}
+                    {(returnQty * (matchedSale.items[selectedItemIndex]?.unitPrice ?? 0)).toFixed(
+                      2,
+                    )}
                   </strong>
                 </div>
                 <Button
                   onClick={handleConfirmReturn}
+                  disabled={submitting || busy || eligibleQty(matchedSale, selectedItemIndex) === 0}
                   className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
                 >
-                  Confirm Return & Issue Refund
+                  {submitting
+                    ? "Recording…"
+                    : apiMode
+                      ? "Record Return for Inspection"
+                      : "Confirm Return & Issue Refund"}
                 </Button>
               </div>
             )}
@@ -256,7 +327,7 @@ export function CustomerReturnsView({
           </h3>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[750px] text-left text-xs">
+          <table className="w-full min-w-[980px] text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/60 text-[10px] font-bold uppercase text-slate-500">
                 <th className="py-3 pl-5">Return #</th>
@@ -266,33 +337,91 @@ export function CustomerReturnsView({
                 <th className="py-3 text-center">Returned Qty</th>
                 <th className="py-3">Reason</th>
                 <th className="py-3 text-right">Refund Total</th>
-                <th className="py-3 pr-5 text-right">Cashier</th>
+                <th className="py-3 text-center">Status</th>
+                <th className="py-3 pr-5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
-              {customerReturns.map((ret) => (
-                <tr key={ret.id} className="hover:bg-slate-50">
-                  <td className="py-3 pl-5 font-mono font-bold text-brand-blue">
-                    #{ret.returnNumber}
+              {customerReturns.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="py-10 text-center text-slate-500">
+                    No customer returns have been recorded yet.
                   </td>
-                  <td className="py-3 font-mono text-slate-600">#{ret.originalInvoice}</td>
-                  <td className="py-3 font-semibold text-slate-900">{ret.customerName}</td>
-                  <td className="py-3">
-                    <span className="font-bold text-slate-900">{ret.items[0]?.medicineName}</span>
-                    <span className="block text-[10px] font-mono text-slate-400">
-                      Lot: {ret.items[0]?.batchNumber}
-                    </span>
-                  </td>
-                  <td className="py-3 text-center font-bold text-slate-900">
-                    {ret.items[0]?.returnQty}
-                  </td>
-                  <td className="py-3 text-[11px] text-slate-600">{ret.items[0]?.reason}</td>
-                  <td className="py-3 text-right font-extrabold text-emerald-700">
-                    Rs. {ret.totalRefund.toFixed(2)}
-                  </td>
-                  <td className="py-3 pr-5 text-right text-slate-500">{ret.processedBy}</td>
                 </tr>
-              ))}
+              )}
+              {customerReturns.map((ret) => {
+                const rawStatus = rawStatusOf(ret);
+                const statusLabel = RETURN_STATUS_LABELS[rawStatus] ?? "Recorded";
+                return (
+                  <tr key={ret.id} className="hover:bg-slate-50">
+                    <td className="py-3 pl-5 font-mono font-bold text-brand-blue">
+                      #{ret.returnNumber}
+                    </td>
+                    <td className="py-3 font-mono text-slate-600">#{ret.originalInvoice}</td>
+                    <td className="py-3 font-semibold text-slate-900">{ret.customerName}</td>
+                    <td className="py-3">
+                      <span className="font-bold text-slate-900">{ret.items[0]?.medicineName}</span>
+                      <span className="block text-[10px] font-mono text-slate-400">
+                        Lot: {ret.items[0]?.batchNumber}
+                      </span>
+                    </td>
+                    <td className="py-3 text-center font-bold text-slate-900">
+                      {ret.items[0]?.returnQty}
+                    </td>
+                    <td className="py-3 text-[11px] text-slate-600">{ret.items[0]?.reason}</td>
+                    <td className="py-3 text-right font-extrabold text-emerald-700">
+                      Rs. {ret.totalRefund.toFixed(2)}
+                    </td>
+                    <td className="py-3 text-center">
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${statusClass(rawStatus)}`}
+                      >
+                        {statusLabel}
+                      </span>
+                    </td>
+                    <td className="py-3 pr-5 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        {onInspectReturn && rawStatus === "PENDING_INSPECTION" && (
+                          <>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={busy}
+                              onClick={() => onInspectReturn(ret.id, "approve")}
+                              className="h-7 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+                            >
+                              <CheckCircle2 className="size-3.5 mr-1" /> Approve
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={busy}
+                              onClick={() => onInspectReturn(ret.id, "reject")}
+                              className="h-7 text-xs font-bold text-rose-700 hover:bg-rose-50"
+                            >
+                              <XCircle className="size-3.5 mr-1" /> Reject
+                            </Button>
+                          </>
+                        )}
+                        {onInspectReturn && rawStatus === "APPROVED" && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => onInspectReturn(ret.id, "refund")}
+                            className="h-7 text-xs font-bold text-brand-blue hover:bg-sky-soft"
+                          >
+                            <Wallet className="size-3.5 mr-1" /> Refund
+                          </Button>
+                        )}
+                        {(!rawStatus || !onInspectReturn) && (
+                          <span className="text-[10px] text-slate-400">{ret.processedBy}</span>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -303,17 +432,21 @@ export function CustomerReturnsView({
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-slate-900">
-              Return Voucher Issued
+              {apiMode ? "Return Recorded" : "Return Voucher Issued"}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Refund voucher for customer cash payout.
+              {apiMode
+                ? "Stock is quarantined and awaits pharmacist inspection before it can be resold."
+                : "Refund voucher for customer cash payout."}
             </DialogDescription>
           </DialogHeader>
           {lastReturn && (
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 font-mono text-xs space-y-2">
               <div className="text-center border-b pb-2">
                 <p className="font-bold text-slate-900">MEDIFLOW CENTRAL CLINICAL PHARMACY</p>
-                <p className="text-[10px] text-slate-500">CREDIT REFUND MEMO</p>
+                <p className="text-[10px] text-slate-500">
+                  {apiMode ? "RETURN RECEIPT" : "CREDIT REFUND MEMO"}
+                </p>
               </div>
               <div className="flex justify-between text-[11px]">
                 <span>Voucher: {lastReturn.returnNumber}</span>
@@ -336,7 +469,7 @@ export function CustomerReturnsView({
                 </p>
               </div>
               <div className="flex justify-between font-extrabold text-sm">
-                <span>Net Cash Refunded:</span>
+                <span>{apiMode ? "Refund Pending Inspection:" : "Net Cash Refunded:"}</span>
                 <span className="text-emerald-700">Rs. {lastReturn.totalRefund.toFixed(2)}</span>
               </div>
             </div>
@@ -352,7 +485,7 @@ export function CustomerReturnsView({
             <Button
               className="rounded-xl bg-slate-900 text-white text-xs font-bold"
               onClick={() => {
-                toast.success("Printing refund memo.");
+                toast.success("Printing return voucher.");
                 setIsReceiptOpen(false);
               }}
             >

@@ -38,12 +38,26 @@ export function BrandLogo({
           className="size-full drop-shadow-xs"
         >
           <defs>
-            <linearGradient id="logoGradA" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+            <linearGradient
+              id="logoGradA"
+              x1="4"
+              y1="4"
+              x2="28"
+              y2="28"
+              gradientUnits="userSpaceOnUse"
+            >
               <stop stopColor="#FFFFFF" />
               <stop offset="0.5" stopColor="#E0F2FE" />
               <stop offset="1" stopColor="#BAE6FD" />
             </linearGradient>
-            <linearGradient id="logoGradB" x1="16" y1="6" x2="16" y2="26" gradientUnits="userSpaceOnUse">
+            <linearGradient
+              id="logoGradB"
+              x1="16"
+              y1="6"
+              x2="16"
+              y2="26"
+              gradientUnits="userSpaceOnUse"
+            >
               <stop stopColor="#38BDF8" />
               <stop offset="1" stopColor="#0284C7" />
             </linearGradient>
@@ -51,27 +65,13 @@ export function BrandLogo({
 
           {/* Professional Medical Cross & Vitality Pulse Intersection */}
           {/* Vertical Capsule */}
-          <rect
-            x="12"
-            y="5"
-            width="8"
-            height="22"
-            rx="4"
-            fill="url(#logoGradA)"
-          />
+          <rect x="12" y="5" width="8" height="22" rx="4" fill="url(#logoGradA)" />
           {/* Horizontal Capsule */}
-          <rect
-            x="5"
-            y="12"
-            width="22"
-            height="8"
-            rx="4"
-            fill="url(#logoGradA)"
-          />
+          <rect x="5" y="12" width="22" height="8" rx="4" fill="url(#logoGradA)" />
 
           {/* Dynamic Center Pulse Node */}
           <circle cx="16" cy="16" r="3.2" fill="url(#logoGradB)" />
-          
+
           {/* Fluid Flow Orbitals */}
           <path
             d="M8 8 C11 5, 21 5, 24 8"
