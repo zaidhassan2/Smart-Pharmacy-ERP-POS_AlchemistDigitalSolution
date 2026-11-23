@@ -1,10 +1,10 @@
-import Decimal from "decimal.js";
+import { Decimal } from "decimal.js";
 
 // Financial arithmetic never uses IEEE-754 floats. All money values flow through
 // Decimal and are rounded to 2 dp (PKR has no sub-paisa denomination in practice).
 Decimal.set({ precision: 20, rounding: Decimal.ROUND_HALF_UP });
 
-export type MoneyInput = string | number | Decimal;
+export type MoneyInput = string | number;
 
 export const D = (value: MoneyInput): Decimal => new Decimal(value);
 
