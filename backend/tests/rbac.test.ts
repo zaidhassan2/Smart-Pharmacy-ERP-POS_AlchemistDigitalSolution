@@ -21,11 +21,26 @@ afterAll(async () => {
 describe("role based access control", () => {
   it("denies administrative endpoints to a cashier with 403", async () => {
     const cashier = await loginCashier(app);
-    for (const path of ["/users", "/users/roles", "/settings", "/audit-logs"]) {
+    for (const path of [
+      "/users",
+      "/users/roles",
+      "/settings",
+      "/audit-logs",
+      "/expenses",
+      "/expenses/categories",
+      "/expenses/summary",
+    ]) {
       const response = await api(app, cashier, "GET", path);
       expect(response.statusCode, path).toBe(403);
       expect(response.json().error.code).toBe("FORBIDDEN");
     }
+    const adjust = await api(app, cashier, "POST", "/inventory/adjustments", {
+      batchId: crypto.randomUUID(),
+      kind: "DAMAGE",
+      quantity: 1,
+      reason: "unauthorized write-off",
+    });
+    expect(adjust.statusCode).toBe(403);
     const createUser = await api(app, cashier, "POST", "/users", {
       name: "Escalation Attempt",
       email: "escalation@test.local",

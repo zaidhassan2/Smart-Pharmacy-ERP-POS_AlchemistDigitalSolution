@@ -38,6 +38,7 @@ import {
   X,
   Boxes,
   History,
+  PackageX,
   LogOut,
   Globe,
   type LucideIcon,
@@ -134,6 +135,7 @@ export function ErpShell({
           { id: "categories", label: "Dosage Categories", icon: Tag },
           { id: "batches", label: "Batch Management", icon: Package },
           { id: "stock-entry", label: "Manual Stock Entry", icon: PackagePlus },
+          { id: "stock-adjustments", label: "Stock Adjustments", icon: PackageX },
           { id: "ai-invoice", label: "AI Invoice Scanning", icon: ScanLine },
         ],
       },
@@ -164,7 +166,10 @@ export function ErpShell({
       },
       {
         label: "Analytics & P&L",
-        items: [{ id: "reports-sales", label: "Financial Reports", icon: TrendingUp }],
+        items: [
+          { id: "reports-sales", label: "Financial Reports", icon: TrendingUp },
+          { id: "expenses", label: "Operating Expenses", icon: WalletCards },
+        ],
       },
       {
         label: "Administration",

@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import type { Medicine, PurchaseOrder, Supplier, PurchaseOrderStatus } from "@/types/pharmacy";
+import type { ApiPurchaseOrder } from "@/lib/api-endpoints";
 
 interface PurchaseOrderLineInput {
   medicineId: string;
@@ -46,6 +47,16 @@ interface PurchaseOrdersViewProps {
     | undefined;
   onReceivePo?: ((id: string, payload: Record<string, unknown>) => Promise<boolean>) | undefined;
   onCompletePo?: ((id: string) => Promise<boolean>) | undefined;
+  onUpdatePo?:
+    | ((payload: {
+        id: string;
+        supplierId?: string | undefined;
+        expectedDeliveryDate?: string | undefined;
+        notes?: string | undefined;
+        items?: PurchaseOrderLineInput[] | undefined;
+      }) => Promise<boolean>)
+    | undefined;
+  onCancelPo?: ((id: string) => Promise<boolean>) | undefined;
   userRole: "admin" | "cashier";
 }
 
@@ -57,6 +68,8 @@ export function PurchaseOrdersView({
   onCreatePo,
   onReceivePo,
   onCompletePo,
+  onUpdatePo,
+  onCancelPo,
   userRole,
 }: PurchaseOrdersViewProps) {
   const [selectedPo, setSelectedPo] = useState<PurchaseOrder | null>(null);
@@ -78,6 +91,12 @@ export function PurchaseOrdersView({
   );
 
   const [receiptPo, setReceiptPo] = useState<PurchaseOrder | null>(null);
+  const [editingPo, setEditingPo] = useState<PurchaseOrder | null>(null);
+  const [cancellingPo, setCancellingPo] = useState<PurchaseOrder | null>(null);
+  const [editSupplierId, setEditSupplierId] = useState("");
+  const [editExpectedDate, setEditExpectedDate] = useState("");
+  const [editNotes, setEditNotes] = useState("");
+  const [editLines, setEditLines] = useState<PurchaseOrderLineInput[]>([]);
   const [receiptLines, setReceiptLines] = useState<
     Array<{
       purchaseOrderItemId: string;
@@ -95,8 +114,7 @@ export function PurchaseOrdersView({
     );
   };
 
-  const handleCreatePo = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitPo = async (submit: boolean) => {
     const sup = suppliers.find((s) => s.id === supplierId) || suppliers[0];
     if (!sup) {
       toast.error("Register a supplier before creating a purchase order.");
@@ -115,11 +133,15 @@ export function PurchaseOrdersView({
           supplierId: sup.id,
           expectedDeliveryDate: expectedDate || undefined,
           notes: notes || undefined,
-          submit: true,
+          submit,
           items: validLines,
         });
         if (created) {
-          toast.success(`Purchase order ${created.poNumber} generated for ${sup.name}.`);
+          toast.success(
+            submit
+              ? `Purchase order ${created.poNumber} generated for ${sup.name}.`
+              : `Draft purchase order ${created.poNumber} saved.`,
+          );
           setIsAddOpen(false);
           setNotes("");
         }
@@ -158,6 +180,11 @@ export function PurchaseOrdersView({
     setIsAddOpen(false);
   };
 
+  const handleCreatePo = (e: React.FormEvent) => {
+    e.preventDefault();
+    void submitPo(true);
+  };
+
   const openReceipt = (po: PurchaseOrder) => {
     const pending = (
       po.items as Array<PurchaseOrder["items"][number] & { id?: string; outstandingQty?: number }>
@@ -187,6 +214,77 @@ export function PurchaseOrdersView({
       const ok = await onReceivePo(receiptPo.id, { items });
       if (ok) {
         setReceiptPo(null);
+        setSelectedPo(null);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const rawStatus = (po: PurchaseOrder) => (po as ApiPurchaseOrder).rawStatus ?? po.status;
+  const receiptCount = (po: PurchaseOrder) =>
+    (po as ApiPurchaseOrder).receipts?.length ??
+    (po.items.some((item) => item.receivedQty > 0) ? 1 : 0);
+  const canCancel = (po: PurchaseOrder) =>
+    ["DRAFT", "ORDERED"].includes(rawStatus(po)) && receiptCount(po) === 0;
+  const canEdit = (po: PurchaseOrder) => rawStatus(po) === "DRAFT" && Boolean(onUpdatePo);
+
+  const openEdit = (po: PurchaseOrder) => {
+    setEditingPo(po);
+    setEditSupplierId(po.supplierId);
+    setEditExpectedDate(
+      (po as ApiPurchaseOrder).expectedDeliveryIso ??
+        (po.expectedDelivery ? po.expectedDelivery : ""),
+    );
+    setEditNotes(po.notes ?? "");
+    setEditLines(
+      po.items.map((item) => ({
+        medicineId: item.medicineId,
+        orderedQty: item.orderedQty,
+        unitPrice: item.unitPrice,
+      })),
+    );
+  };
+
+  const updateEditLine = (index: number, patch: Partial<PurchaseOrderLineInput>) => {
+    setEditLines((current) =>
+      current.map((line, lineIndex) => (lineIndex === index ? { ...line, ...patch } : line)),
+    );
+  };
+
+  const handleUpdatePo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPo || !onUpdatePo) return;
+    const validLines = editLines.filter((line) => line.medicineId && line.orderedQty > 0);
+    if (validLines.length === 0) {
+      toast.error("Add at least one medicine line.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const ok = await onUpdatePo({
+        id: editingPo.id,
+        supplierId: editSupplierId,
+        expectedDeliveryDate: editExpectedDate || undefined,
+        notes: editNotes || "",
+        items: validLines,
+      });
+      if (ok) {
+        setEditingPo(null);
+        setSelectedPo(null);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCancelPo = async () => {
+    if (!cancellingPo || !onCancelPo) return;
+    setSubmitting(true);
+    try {
+      const ok = await onCancelPo(cancellingPo.id);
+      if (ok) {
+        setCancellingPo(null);
         setSelectedPo(null);
       }
     } finally {
@@ -379,6 +477,71 @@ export function PurchaseOrdersView({
                   {selectedPo.notes}
                 </div>
               )}
+
+              {/* Status timeline */}
+              {(() => {
+                const apiPo = selectedPo as ApiPurchaseOrder;
+                const steps: Array<{
+                  label: string;
+                  at: string | null | undefined;
+                  done: boolean;
+                }> = [
+                  { label: "Created", at: apiPo.orderDateIso ?? selectedPo.orderDate, done: true },
+                  {
+                    label: "Submitted",
+                    at: apiPo.submittedAt ? new Date(apiPo.submittedAt).toLocaleString() : null,
+                    done:
+                      Boolean(apiPo.submittedAt) ||
+                      ["ORDERED", "PARTIALLY_RECEIVED", "RECEIVED", "COMPLETED"].includes(
+                        rawStatus(selectedPo),
+                      ),
+                  },
+                  {
+                    label: `Goods received (${(apiPo.receipts ?? []).length} receipt${(apiPo.receipts ?? []).length === 1 ? "" : "s"})`,
+                    at:
+                      (apiPo.receipts ?? []).length > 0
+                        ? new Date(
+                            (apiPo.receipts ?? [])[(apiPo.receipts ?? []).length - 1]!.receivedAt,
+                          ).toLocaleString()
+                        : null,
+                    done: (apiPo.receipts ?? []).length > 0,
+                  },
+                  {
+                    label: "Completed",
+                    at: apiPo.completedAt ? new Date(apiPo.completedAt).toLocaleString() : null,
+                    done: rawStatus(selectedPo) === "COMPLETED",
+                  },
+                  {
+                    label: "Cancelled",
+                    at: null,
+                    done: rawStatus(selectedPo) === "CANCELLED",
+                  },
+                ];
+                return (
+                  <div>
+                    <p className="mb-2 font-bold text-slate-800">Order Timeline</p>
+                    <ol className="space-y-1.5">
+                      {steps
+                        .filter((step) => step.done || step.label !== "Cancelled")
+                        .map((step) => (
+                          <li key={step.label} className="flex items-center gap-2">
+                            <span
+                              className={`size-2 rounded-full ${step.done ? "bg-emerald-500" : "bg-slate-300"}`}
+                            />
+                            <span
+                              className={`font-semibold ${step.done ? "text-slate-800" : "text-slate-400"}`}
+                            >
+                              {step.label}
+                            </span>
+                            {step.at && (
+                              <span className="text-[10px] text-slate-400">{step.at}</span>
+                            )}
+                          </li>
+                        ))}
+                    </ol>
+                  </div>
+                );
+              })()}
             </div>
           )}
 
@@ -386,6 +549,24 @@ export function PurchaseOrdersView({
             <Button variant="outline" className="rounded-xl" onClick={() => setSelectedPo(null)}>
               Close
             </Button>
+            {selectedPo && canEdit(selectedPo) && userRole === "admin" && (
+              <Button
+                variant="outline"
+                className="rounded-xl text-xs font-bold"
+                onClick={() => openEdit(selectedPo)}
+              >
+                Edit Draft
+              </Button>
+            )}
+            {selectedPo && canCancel(selectedPo) && onCancelPo && userRole === "admin" && (
+              <Button
+                variant="outline"
+                className="rounded-xl border-rose-200 text-xs font-bold text-rose-600 hover:bg-rose-50"
+                onClick={() => setCancellingPo(selectedPo)}
+              >
+                Cancel Order
+              </Button>
+            )}
             {selectedPo &&
               onCompletePo &&
               ["Partially Received", "Received"].includes(selectedPo.status) && (
@@ -679,6 +860,15 @@ export function PurchaseOrdersView({
                 Cancel
               </Button>
               <Button
+                type="button"
+                variant="outline"
+                disabled={submitting}
+                onClick={() => void submitPo(false)}
+                className="rounded-xl font-bold disabled:opacity-60"
+              >
+                {submitting ? "Saving..." : "Save Draft"}
+              </Button>
+              <Button
                 type="submit"
                 disabled={submitting}
                 className="rounded-xl bg-brand-blue text-white hover:bg-deep-blue font-bold disabled:opacity-60"
@@ -687,6 +877,182 @@ export function PurchaseOrdersView({
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Draft PO Dialog */}
+      <Dialog
+        open={editingPo !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingPo(null);
+        }}
+      >
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-slate-900">
+              Edit Draft {editingPo?.poNumber}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Draft orders can be fully edited before submission. Submitted orders are immutable.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleUpdatePo} className="space-y-3 pt-2 text-xs">
+            <div>
+              <label className="block font-semibold text-slate-700">Select Distributor</label>
+              <select
+                value={editSupplierId}
+                onChange={(e) => setEditSupplierId(e.target.value)}
+                className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium"
+              >
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.city})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700">Expected Delivery Date</label>
+              <Input
+                type="date"
+                value={editExpectedDate}
+                onChange={(e) => setEditExpectedDate(e.target.value)}
+                className="mt-1 h-9 rounded-xl font-bold"
+              />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="block font-semibold text-slate-700">Order Lines</label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 rounded-lg text-[10px] font-bold"
+                  onClick={() =>
+                    setEditLines((current) => [
+                      ...current,
+                      {
+                        medicineId: medicines[0]?.id ?? "",
+                        orderedQty: 100,
+                        unitPrice: medicines[0]?.purchasePrice ?? 0,
+                      },
+                    ])
+                  }
+                >
+                  <Plus className="size-3 mr-1" /> Add line
+                </Button>
+              </div>
+              {editLines.map((line, index) => (
+                <div key={index} className="grid grid-cols-12 gap-1.5">
+                  <select
+                    value={line.medicineId}
+                    onChange={(e) => {
+                      const medicine = medicines.find((entry) => entry.id === e.target.value);
+                      updateEditLine(index, {
+                        medicineId: e.target.value,
+                        unitPrice: medicine?.purchasePrice ?? line.unitPrice,
+                      });
+                    }}
+                    className="col-span-6 h-8 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-medium"
+                  >
+                    {medicines.map((medicine) => (
+                      <option key={medicine.id} value={medicine.id}>
+                        {medicine.name}
+                      </option>
+                    ))}
+                  </select>
+                  <Input
+                    type="number"
+                    min="1"
+                    value={line.orderedQty}
+                    onChange={(e) => updateEditLine(index, { orderedQty: Number(e.target.value) })}
+                    className="col-span-2 h-8 rounded-lg text-[11px]"
+                    aria-label="Quantity"
+                  />
+                  <Input
+                    type="number"
+                    step="0.01"
+                    value={line.unitPrice}
+                    onChange={(e) => updateEditLine(index, { unitPrice: Number(e.target.value) })}
+                    className="col-span-3 h-8 rounded-lg text-[11px]"
+                    aria-label="Unit price"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setEditLines((current) => current.filter((_, i) => i !== index))}
+                    className="col-span-1 text-[10px] font-bold text-rose-600"
+                    aria-label="Remove line"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              <p className="text-[10px] text-slate-500">
+                Estimated value: Rs.{" "}
+                {editLines
+                  .reduce((sum, line) => sum + line.orderedQty * line.unitPrice, 0)
+                  .toLocaleString()}
+              </p>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700">Order Instructions</label>
+              <Input
+                placeholder="e.g. Include batch quality certificate on delivery."
+                value={editNotes}
+                onChange={(e) => setEditNotes(e.target.value)}
+                className="mt-1 h-9 rounded-xl"
+              />
+            </div>
+            <DialogFooter className="pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-xl"
+                onClick={() => setEditingPo(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={submitting}
+                className="rounded-xl bg-brand-blue text-white hover:bg-deep-blue font-bold disabled:opacity-60"
+              >
+                {submitting ? "Saving..." : "Save Draft"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Cancel PO confirmation */}
+      <Dialog
+        open={cancellingPo !== null}
+        onOpenChange={(open) => {
+          if (!open) setCancellingPo(null);
+        }}
+      >
+        <DialogContent className="max-w-sm rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-slate-900">
+              Cancel {cancellingPo?.poNumber}?
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              The order will be marked cancelled and preserved in purchase history. Orders with
+              received quantities cannot be cancelled.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" className="rounded-xl" onClick={() => setCancellingPo(null)}>
+              Keep Order
+            </Button>
+            <Button
+              disabled={submitting}
+              onClick={() => void handleCancelPo()}
+              className="rounded-xl bg-rose-600 text-white hover:bg-rose-500"
+            >
+              {submitting ? "Cancelling..." : "Cancel Order"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

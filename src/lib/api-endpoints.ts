@@ -93,6 +93,8 @@ export type ApiPurchaseOrder = PurchaseOrder & {
   createdBy?: string;
   orderDateIso?: string | null;
   expectedDeliveryIso?: string | null;
+  submittedAt?: string | null;
+  completedAt?: string | null;
   receipts?: Array<{ id: string; receiptNumber: string; receivedAt: string }>;
   items: Array<
     PurchaseOrder["items"][number] & {
@@ -250,6 +252,7 @@ export interface ApiReportPnl {
   grossProfit: number;
   supplierReturns: { value: number; count: number; note: string };
   operatingExpenses: { value: number | null; note: string };
+  operatingProfit: number | null;
   netProfit: number | null;
   trend: Array<{ month: string; sales: number; cogs: number; profit: number }>;
 }
@@ -395,6 +398,10 @@ export const authApi = {
   refresh: () => api.post<{ refreshed: boolean; csrfToken: string }>("/auth/refresh"),
   changePassword: (currentPassword: string, newPassword: string) =>
     api.post<{ changed: boolean }>("/auth/change-password", { currentPassword, newPassword }),
+  forgotPassword: (email: string) =>
+    api.post<{ message: string; devToken?: string }>("/auth/forgot-password", { email }),
+  resetPassword: (token: string, newPassword: string) =>
+    api.post<{ reset: boolean }>("/auth/reset-password", { token, newPassword }),
 };
 
 export const catalogueApi = {
@@ -418,14 +425,64 @@ export const catalogueApi = {
   deleteMedicine: (id: string) => api.delete<{ archived?: boolean }>(`/medicines/${id}`),
 };
 
+export type AdjustmentKind = "ADJUSTMENT" | "DAMAGE" | "EXPIRY" | "COUNT";
+
+export interface AdjustmentResult {
+  batch: ApiBatch;
+  previousQty: number;
+  newQty: number;
+  movementType: string;
+}
+
 export const inventoryApi = {
   manualEntry: (body: Record<string, unknown>) =>
     api.post<{ batch: ApiBatch }>("/inventory/manual-entry", body),
-  adjust: (body: { batchId: string; direction: "IN" | "OUT"; quantity: number; reason: string }) =>
-    api.post<{ batch: ApiBatch }>("/inventory/adjustments", body),
+  adjust: (body: {
+    batchId: string;
+    kind?: AdjustmentKind;
+    direction?: "IN" | "OUT";
+    quantity?: number;
+    countedQuantity?: number;
+    reason: string;
+  }) => api.post<AdjustmentResult>("/inventory/adjustments", body),
   lowStock: () => api.get<unknown>("/inventory/low-stock"),
   expiry: (withinDays = 90) => api.get<unknown>("/inventory/expiry", { withinDays }),
 };
+
+export interface ApiSupplierHistory {
+  supplier: ApiSupplier;
+  purchaseOrders: ApiPurchaseOrder[];
+  returns: Array<{
+    id: string;
+    returnNumber: string;
+    status: string;
+    totalAmount: number;
+    debitNoteNumber: string | null;
+    createdAt: string;
+    items: Array<{
+      medicineName: string;
+      batchNumber: string;
+      quantity: number;
+      totalAmount: number;
+    }>;
+  }>;
+  invoices: Array<{
+    id: string;
+    invoiceNumber: string | null;
+    status: string;
+    totalAmount: number | null;
+    createdAt: string;
+  }>;
+  batches: Array<{
+    id: string;
+    medicineName: string;
+    batchNumber: string;
+    expiryDate: string;
+    currentQty: number;
+    status: string;
+    purchasePrice: number;
+  }>;
+}
 
 export const supplierApi = {
   list: () => fetchAllPages<ApiSupplier>("/suppliers", { active: "all" }),
@@ -433,11 +490,14 @@ export const supplierApi = {
   update: (id: string, body: Record<string, unknown>) =>
     api.patch<ApiSupplier>(`/suppliers/${id}`, body),
   remove: (id: string) => api.delete<{ archived?: boolean }>(`/suppliers/${id}`),
+  history: (id: string) => api.get<ApiSupplierHistory>(`/suppliers/${id}/history`),
 };
 
 export const purchaseOrderApi = {
   list: () => fetchAllPages<ApiPurchaseOrder>("/purchase-orders"),
   create: (body: Record<string, unknown>) => api.post<ApiPurchaseOrder>("/purchase-orders", body),
+  update: (id: string, body: Record<string, unknown>) =>
+    api.patch<ApiPurchaseOrder>(`/purchase-orders/${id}`, body),
   submit: (id: string) => api.post<ApiPurchaseOrder>(`/purchase-orders/${id}/submit`),
   cancel: (id: string) => api.post<ApiPurchaseOrder>(`/purchase-orders/${id}/cancel`),
   complete: (id: string) => api.post<ApiPurchaseOrder>(`/purchase-orders/${id}/complete`),
@@ -455,6 +515,7 @@ export const customerApi = {
   update: (id: string, body: Record<string, unknown>) =>
     api.patch<Customer>(`/customers/${id}`, body),
   remove: (id: string) => api.delete<{ archived?: boolean }>(`/customers/${id}`),
+  sales: (id: string) => fetchAllPages<ApiSale>(`/customers/${id}/sales`),
 };
 
 export const posApi = {
@@ -488,11 +549,16 @@ export const posApi = {
       idempotencyKey ? { headers: { "idempotency-key": idempotencyKey } } : {},
     ),
   sales: () => fetchAllPages<ApiSale>("/sales"),
-  reverse: (id: string) => api.post<{ reversed: boolean }>(`/sales/${id}/reverse`),
+  reverse: (id: string, reason: string) => api.post<ApiSale>(`/sales/${id}/reverse`, { reason }),
 };
 
 export const customerReturnApi = {
-  list: () => fetchAllPages<ApiCustomerReturn>("/customer-returns", { status: "all" }),
+  list: (filters: { status?: string; customerId?: string; saleId?: string } = {}) =>
+    fetchAllPages<ApiCustomerReturn>("/customer-returns", {
+      status: filters.status ?? "all",
+      customerId: filters.customerId,
+      saleId: filters.saleId,
+    }),
   eligible: (invoiceNumber: string) =>
     api.get<{
       sale: ApiSale;
@@ -624,6 +690,73 @@ export const reportApi = {
     api.get<ApiReportPnl>("/reports/profit-loss", query),
   inventory: () => api.get<ApiReportInventory>("/reports/inventory"),
   expiry: (withinDays = 90) => api.get<ApiReportExpiry>("/reports/expiry", { withinDays }),
+};
+
+export interface ApiExpenseCategory {
+  id: string;
+  name: string;
+  description: string;
+  isActive: boolean;
+  expenseCount: number;
+}
+
+export interface ApiExpense {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  amount: number;
+  expenseDate: string;
+  description: string;
+  paymentMethod: string;
+  reference: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface ApiExpenseSummary {
+  total: number;
+  byCategory: Array<{
+    categoryId: string;
+    categoryName: string;
+    amount: number;
+    count: number;
+  }>;
+}
+
+export const expenseApi = {
+  categories: () => api.get<ApiExpenseCategory[]>("/expenses/categories"),
+  createCategory: (body: {
+    name: string;
+    description?: string | undefined;
+    isActive?: boolean | undefined;
+  }) => api.post<ApiExpenseCategory>("/expenses/categories", body),
+  updateCategory: (id: string, body: Record<string, unknown>) =>
+    api.patch<ApiExpenseCategory>(`/expenses/categories/${id}`, body),
+  list: async (
+    query: {
+      from?: string | undefined;
+      to?: string | undefined;
+      search?: string | undefined;
+      categoryId?: string | undefined;
+    } = {},
+  ) => {
+    const result = await api.page<ApiExpense>("/expenses", query);
+    return {
+      ...result,
+      meta: result.meta
+        ? {
+            ...result.meta,
+            totalAmount: (result.meta as { totalAmount?: number }).totalAmount ?? 0,
+          }
+        : undefined,
+    };
+  },
+  create: (body: Record<string, unknown>) => api.post<ApiExpense>("/expenses", body),
+  update: (id: string, body: Record<string, unknown>) =>
+    api.patch<ApiExpense>(`/expenses/${id}`, body),
+  remove: (id: string) => api.delete<{ deleted?: boolean }>(`/expenses/${id}`),
+  summary: (query: { from?: string | undefined; to?: string | undefined } = {}) =>
+    api.get<ApiExpenseSummary>("/expenses/summary", query),
 };
 
 export const userApi = {

@@ -272,7 +272,12 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
           },
         });
         const link = `${env.FRONTEND_URL}/reset-password?token=${token}`;
-        app.log.info({ email, link }, "Password reset requested (development delivery)");
+        // Never log the reset token outside development.
+        if (env.NODE_ENV !== "production") {
+          app.log.info({ email, link }, "Password reset requested (development delivery)");
+        } else {
+          app.log.info({ email }, "Password reset requested");
+        }
         await writeAudit({
           userId: user.id,
           action: "PASSWORD_RESET_REQUESTED",

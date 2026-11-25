@@ -120,7 +120,8 @@ describe("sales finance reports", () => {
     expect(pnl.costOfGoodsSold).toBe(400);
     expect(pnl.grossProfit).toBe(140);
     expect(pnl.netProfit).toBeNull();
-    expect(pnl.operatingExpenses.value).toBeNull();
+    expect(pnl.operatingExpenses.value).toBe(0);
+    expect(pnl.operatingProfit).toBe(140);
   });
 
   it("nets approved customer refunds against sales and reverses the returned COGS", async () => {
@@ -165,8 +166,18 @@ describe("sales finance reports", () => {
     const { medicine } = await setupStock(20);
     const sale = await sell(medicine.id, 2);
 
-    const reversed = await api(app, auth, "POST", `/sales/${sale.id}/reverse`);
+    const missingReason = await api(app, auth, "POST", `/sales/${sale.id}/reverse`, {});
+    expect(missingReason.statusCode).toBe(400);
+
+    const reversed = await api(app, auth, "POST", `/sales/${sale.id}/reverse`, {
+      reason: "Entered in error at the counter",
+    });
     expect(reversed.statusCode).toBe(200);
+
+    const duplicate = await api(app, auth, "POST", `/sales/${sale.id}/reverse`, {
+      reason: "Attempted second reversal",
+    });
+    expect(duplicate.statusCode).toBe(409);
 
     const sales = await report("/reports/sales");
     expect(sales.summary).toMatchObject({

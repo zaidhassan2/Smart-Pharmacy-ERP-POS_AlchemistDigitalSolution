@@ -618,21 +618,38 @@ export function ReportsView({ initialTab = "sales" }: ReportsViewProps) {
             </div>
 
             <div className="flex justify-between font-bold text-slate-900 pt-3 border-b pb-1">
-              <span>Operating Expenses</span>
+              <span>
+                Operating Expenses
+                {pnlReport?.operatingExpenses.value != null &&
+                pnlReport.operatingExpenses.value > 0 ? (
+                  <span className="ml-1 text-[10px] font-semibold text-slate-400">
+                    (see Operating Expenses report)
+                  </span>
+                ) : null}
+              </span>
               <span>{money(pnlReport?.operatingExpenses.value ?? null, currency)}</span>
             </div>
-            <p className="pl-4 text-[10px] italic text-slate-500">
-              {pnlReport?.operatingExpenses.note ??
-                "Operating expenses (rent, staff salaries, electricity) are not tracked by MediFlow yet."}
-            </p>
             <div className="flex justify-between font-bold text-slate-900">
+              <span>Operating Profit</span>
+              <span
+                className={
+                  pnlReport?.operatingProfit != null && pnlReport.operatingProfit < 0
+                    ? "text-rose-600"
+                    : "text-emerald-700"
+                }
+              >
+                {money(pnlReport?.operatingProfit ?? null, currency)}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-500 italic">
+              Gross profit = net sales (gross − refunds) − COGS. Operating profit = gross profit −
+              recorded operating expenses. Net profit is not reported because taxes, interest and
+              non-operating items are not tracked.
+            </p>
+            <div className="flex justify-between font-bold text-slate-900 pt-3 border-t">
               <span>Net Profit</span>
               <span>{money(pnlReport?.netProfit ?? null, currency)}</span>
             </div>
-            <p className="text-[11px] text-slate-500 italic">
-              Gross profit = net sales (gross − refunds) − COGS. Net profit requires operating
-              expense tracking, which is outside the current schema.
-            </p>
           </div>
         </div>
       )}

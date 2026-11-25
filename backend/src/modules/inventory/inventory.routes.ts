@@ -47,12 +47,36 @@ const manualEntrySchema = z
     message: "Provide either an existing medicineId or a newMedicine payload",
   });
 
-const adjustmentSchema = z.object({
-  batchId: z.string().uuid(),
-  direction: z.enum(["IN", "OUT"]),
-  quantity: z.coerce.number().int().positive().max(1_000_000),
-  reason: z.string().trim().min(3).max(300),
-});
+const ADJUSTMENT_KINDS = ["ADJUSTMENT", "DAMAGE", "EXPIRY", "COUNT"] as const;
+
+const adjustmentSchema = z
+  .object({
+    batchId: z.string().uuid(),
+    kind: z.enum(ADJUSTMENT_KINDS).default("ADJUSTMENT"),
+    direction: z.enum(["IN", "OUT"]).optional(),
+    quantity: z.coerce.number().int().positive().max(1_000_000).optional(),
+    countedQuantity: z.coerce.number().int().min(0).max(1_000_000).optional(),
+    reason: z.string().trim().min(3).max(300),
+  })
+  .superRefine((value, ctx) => {
+    if (value.kind === "COUNT") {
+      if (value.countedQuantity === undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["countedQuantity"],
+          message: "A physical count requires the counted quantity",
+        });
+      }
+      return;
+    }
+    if (!value.direction || value.quantity === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["direction"],
+        message: "Direction and quantity are required for this adjustment kind",
+      });
+    }
+  });
 
 const inventoryQuery = paginationSchema.extend({
   medicineId: z.string().uuid().optional(),
@@ -368,7 +392,13 @@ export async function inventoryRoutes(app: FastifyInstance): Promise<void> {
 
   app.post(
     "/inventory/adjustments",
-    { schema: { tags: ["inventory"], summary: "Adjust batch stock (in or out)" } },
+    {
+      schema: {
+        tags: ["inventory"],
+        summary:
+          "Adjust batch stock: generic in/out, damage or expiry write-off, physical count correction",
+      },
+    },
     async (request, reply) => {
       const auth = requirePermission(request, "inventory.manage");
       const body = parse(adjustmentSchema, request.body);
@@ -384,11 +414,19 @@ export async function inventoryRoutes(app: FastifyInstance): Promise<void> {
         const batch = locked[0];
         if (!batch) throw errors.notFound("Batch");
         const previous = batch.current_qty;
-        const delta = body.direction === "IN" ? body.quantity : -body.quantity;
+        const delta =
+          body.kind === "COUNT"
+            ? (body.countedQuantity ?? 0) - previous
+            : body.direction === "IN"
+              ? (body.quantity ?? 0)
+              : -(body.quantity ?? 0);
+        if (body.kind === "COUNT" && delta === 0) {
+          throw errors.validation("Counted quantity matches the current stock; nothing to adjust");
+        }
         const next = previous + delta;
         if (next < 0) {
           throw errors.insufficientStock(
-            `Only ${previous} unit(s) remain in this batch; cannot remove ${body.quantity}`,
+            `Only ${previous} unit(s) remain in this batch; cannot remove ${Math.abs(delta)}`,
           );
         }
         const updated = await tx.medicineBatch.update({
@@ -399,19 +437,30 @@ export async function inventoryRoutes(app: FastifyInstance): Promise<void> {
             ...(next > 0 && batch.status === "DEPLETED" ? { status: "ACTIVE" as const } : {}),
           },
         });
+        const movementType =
+          body.kind === "DAMAGE"
+            ? ("DAMAGE" as const)
+            : body.kind === "EXPIRY"
+              ? ("EXPIRY_WRITE_OFF" as const)
+              : delta >= 0
+                ? ("STOCK_ADJUSTMENT_IN" as const)
+                : ("STOCK_ADJUSTMENT_OUT" as const);
         await recordMovement(tx, {
           medicineId: batch.medicine_id,
           batchId: body.batchId,
-          type: body.direction === "IN" ? "STOCK_ADJUSTMENT_IN" : "STOCK_ADJUSTMENT_OUT",
+          type: movementType,
           quantityChange: delta,
           previousQty: previous,
           newQty: next,
           referenceType: "ADJUSTMENT",
           referenceId: updated.id,
-          reason: body.reason,
+          reason:
+            body.kind === "COUNT"
+              ? `Physical count correction: counted ${body.countedQuantity} vs system ${previous}. ${body.reason}`
+              : `${body.kind === "DAMAGE" ? "Damage write-off" : body.kind === "EXPIRY" ? "Expiry write-off" : body.direction === "IN" ? "Stock increase" : "Stock decrease"}: ${body.reason}`,
           userId: auth.user.id,
         });
-        return updated;
+        return { batch: updated, previous, next, movementType };
       });
 
       await writeAudit({
@@ -419,24 +468,30 @@ export async function inventoryRoutes(app: FastifyInstance): Promise<void> {
         action: "STOCK_ADJUSTED",
         module: "inventory",
         entityType: "medicine_batch",
-        entityId: result.id,
+        entityId: result.batch.id,
         after: {
-          direction: body.direction,
-          quantity: body.quantity,
+          kind: body.kind,
+          direction: body.direction ?? null,
+          quantity: body.quantity ?? null,
+          countedQuantity: body.countedQuantity ?? null,
+          previousQty: result.previous,
+          newQty: result.next,
+          movementType: result.movementType,
           reason: body.reason,
-          newQty: result.currentQty,
         },
         ip: clientIp(request),
         correlationId: request.correlationId,
       });
 
-      return ok(
-        reply,
-        presentBatch(result, {
+      return ok(reply, {
+        batch: presentBatch(result.batch, {
           today: context.today,
           expiryLeadDays: context.expiryLeadDays,
         }),
-      );
+        previousQty: result.previous,
+        newQty: result.next,
+        movementType: result.movementType,
+      });
     },
   );
 
