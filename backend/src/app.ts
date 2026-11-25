@@ -295,6 +295,16 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     }),
   );
 
+  app.get("/", { config: { public: true } }, async () => ({
+    success: true,
+    data: {
+      name: "MediFlow ERP API",
+      version: "1.0.0",
+      health: "/health",
+      api: "/api/v1",
+    },
+  }));
+
   app.get("/health", { config: { public: true } }, async (_request, reply) => {
     let database = "up";
     try {
