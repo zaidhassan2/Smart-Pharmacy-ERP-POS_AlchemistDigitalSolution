@@ -8,7 +8,8 @@ test.describe("authentication guard", () => {
     // Public landing content is visible.
     await expect(page.getByRole("button", { name: "Sign In" }).first()).toBeVisible();
     // ERP shell markers must not be present.
-    await expect(page.getByText("Point of Sale", { exact: false })).toHaveCount(0);
+    await expect(page.getByText("Good Morning,")).toHaveCount(0);
+    await expect(page.getByText("Point of Sale Terminal")).toHaveCount(0);
   });
 
   test("ERP deep link without a session shows login, not the dashboard", async ({ page }) => {
@@ -21,13 +22,13 @@ test.describe("authentication guard", () => {
     page,
   }) => {
     await page.goto("/");
+    await page.waitForLoadState("networkidle");
     // Any "open app" style CTA must route through the auth guard.
-    const cta = page
-      .getByRole("button", { name: /launch|open|try|access|get started|sign in/i })
-      .first();
-    await cta.click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await expect(page.getByText("Inventory", { exact: true }).first()).toHaveCount(0);
+    await expect(async () => {
+      await page.getByRole("button", { name: "Enter ERP System" }).first().click();
+      await expect(page.getByRole("dialog")).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 45_000, intervals: [1_000, 2_000, 3_000] });
+    await expect(page.getByText("Good Morning,")).toHaveCount(0);
   });
 
   test("invalid credentials keep the user on the login screen", async ({ page }) => {
@@ -36,12 +37,12 @@ test.describe("authentication guard", () => {
     await page.getByPlaceholder("••••••••••••").fill("WrongPassword!999");
     await page.getByRole("button", { name: "Sign In to Admin Portal" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
-    await expect(page.getByText("Inventory", { exact: true }).first()).toHaveCount(0);
+    await expect(page.getByText("Good Morning,")).toHaveCount(0);
   });
 
   test("admin can sign in and reach the ERP dashboard", async ({ page }) => {
     await loginAdmin(page);
-    await expect(page.getByText(/good (morning|afternoon|evening)/i).first()).toBeVisible();
+    await expect(page.getByText("Good Morning,")).toBeVisible();
   });
 
   test("forgot password flow renders and validates", async ({ page }) => {
@@ -50,10 +51,11 @@ test.describe("authentication guard", () => {
     await expect(page.getByText("Account Email")).toBeVisible();
     await page.getByPlaceholder("you@pharmacy.pk").fill("nobody@example.com");
     await page.getByRole("button", { name: "Send Reset Link" }).click();
-    // Generic confirmation must be shown (no account enumeration).
-    await expect(page.getByText(/reset link|if it exists/i).first()).toBeVisible({
-      timeout: 15_000,
-    });
+    // Generic confirmation must be shown (no account enumeration). In dev the
+    // backend also returns a devToken which switches the modal to the reset form.
+    await expect(
+      page.getByText(/reset link|if it exists|reset token/i).first(),
+    ).toBeVisible({ timeout: 15_000 });
   });
 
   test("session persists across reload for a signed-in admin", async ({ page }) => {
@@ -64,7 +66,7 @@ test.describe("authentication guard", () => {
     await page.goto("/#app/dashboard");
     await page.waitForTimeout(1500);
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.getByText(/good (morning|afternoon|evening)/i).first()).toBeVisible({
+    await expect(page.getByText("Good Morning,")).toBeVisible({
       timeout: 30_000,
     });
   });

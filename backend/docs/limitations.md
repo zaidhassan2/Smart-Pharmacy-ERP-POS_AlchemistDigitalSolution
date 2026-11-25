@@ -5,9 +5,12 @@ reviewers can decide what to add next.
 
 ## Financial reporting
 
-- **No operating-expense ledger.** Rent, salaries and utilities are not recorded,
-  so `netProfit` is `null` in `/reports/profit-loss` and the response explains
-  why. Gross profit is accurate; net profit is not claimed.
+- **Operating expenses are tracked, but the profit waterfall stops at operating
+  profit.** `/expenses` records categorized operating costs (amount, date,
+  description, payment method, creator, audit history) and
+  `/reports/profit-loss` reports `operatingProfit = grossProfit − expenses`.
+  `netProfit` remains `null` because taxes, interest, depreciation and
+  non-operating items are not tracked — the response says so explicitly.
 - **Supplier credits are not netted into gross profit.** They are reported
   separately in purchases/P&L, because a supplier return is a purchasing credit,
   not a sales adjustment.
@@ -32,8 +35,10 @@ reviewers can decide what to add next.
 
 ## Inventory
 
-- One pharmacy location. No branches, warehouses, inter-branch transfers or
-  stock counts/cycle-count workflow.
+- One pharmacy location. No branches, warehouses or inter-branch transfers.
+  Physical-count corrections exist (`kind: COUNT` adjustments compare counted
+  vs system quantity and post a movement), but there is no scheduled
+  cycle-count workflow.
 - Batch expiry status is not automatically flipped to `EXPIRED` by a scheduler;
   sale/report logic always compares `expiry_date` to today, so expired stock is
   never sold even if the stored status is still `ACTIVE`.
@@ -58,9 +63,10 @@ reviewers can decide what to add next.
 
 ## Identity and administration
 
-- No email/SMS delivery. Password-reset tokens are stored hashed; in
-  non-production (or when `EXPOSE_RESET_TOKEN=true`) the token is returned as
-  `devToken` for testing. Production needs an email provider integration.
+- No email/SMS delivery. Password-reset tokens are stored hashed, single-use
+  and expiring; the forgot/reset UI exists, but production needs an email
+  provider to deliver the link (in non-production, or when
+  `EXPOSE_RESET_TOKEN=true`, the token is returned as `devToken` for testing).
 - No MFA/TOTP, SSO, SCIM or fine-grained per-user permission overrides. Roles
   are fixed to two system roles plus their permission sets.
 - No self-service profile editing beyond password change.
@@ -85,21 +91,28 @@ reviewers can decide what to add next.
 - The existing UI is preserved. API mode is enabled with
   `VITE_API_BASE_URL`; without it the app runs in explicit demo mode using local
   mock data. API errors are surfaced, not silently replaced with mock data.
-- In API mode the dashboard, inventory, categories, batches, stock entry,
-  purchase orders, POS, sales history, customers, customer returns, supplier
-  returns, supplier invoices, alerts, expiry, low stock, reports, users,
-  settings and audit logs all use server data. Demo-only charts or values are
-  used only when API mode is off.
+- In API mode the ERP is unreachable without a valid session: every landing
+  CTA and `#app/...` deep link opens the login modal, and 401 responses return
+  the user to the public page. Dashboard, inventory, categories, batches,
+  stock entry, stock adjustments, purchase orders, suppliers, POS, sales
+  history (with authorized reversal), customers, customer returns, supplier
+  returns, supplier invoices, alerts, expiry, low stock, reports, operating
+  expenses, users, settings and audit logs all use server data. Demo-only
+  charts or values are used only when API mode is off.
 - The dashboard's daily, weekly and yearly charts are aggregated in the browser
   from the loaded sales pages; the monthly trend comes from the server. This is
   fine for a single pharmacy but would need server-side aggregation for a very
   large sales history.
-- Supplier and customer screens list and create records but do not expose the
-  backend edit/delete operations. Sales history does not expose sale reversal,
-  and purchase orders do not expose cancel/update. Stock adjustments (damage or
-  expiry write-offs) have an API but no screen. A self-service “forgot password”
-  form is not implemented; password reset is available from user administration.
+- Supplier screens support edit and deactivate plus a details view with
+  purchase/return/invoice/batch history; customer screens support edit and a
+  details view with sales and return history. Sales history exposes an
+  authorized reversal flow (reason required, confirmation, audit trail).
+  Purchase orders support draft editing and cancellation. Stock adjustments
+  (damage, expiry, physical count) have a dedicated admin screen. Forgot and
+  reset password forms exist; delivery still needs an email provider.
 - The public marketing site remains static frontend content and is not backed by
   the ERP API.
-- Automated verification is API-level (Vitest integration tests plus
-  `scripts/smoke-e2e.sh`); there is no browser automation suite.
+- Automated verification includes Vitest integration tests (45),
+  `scripts/smoke-e2e.sh`, and a Playwright suite (`npm run test:e2e`) covering
+  the auth guard, admin navigation/workflows and cashier restrictions. The
+  browser suite does not yet drive a full POS sale or invoice upload.

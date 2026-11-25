@@ -6,35 +6,27 @@ test.describe("cashier workflows", () => {
     await loginCashier(page);
   });
 
-  test("cashier lands on POS and can search stock", async ({ page }) => {
-    await expect(page.getByText(/point of sale|pos counter/i).first()).toBeVisible({
-      timeout: 20_000,
-    });
-    const search = page.getByPlaceholder(/search|medicine/i).first();
-    if (await search.isVisible()) {
-      await search.fill("a");
-      await page.waitForTimeout(800);
-    }
+  test("cashier lands on POS terminal", async ({ page }) => {
+    await expect(page.getByText("Point of Sale Terminal")).toBeVisible();
   });
 
   test("cashier navigation hides administrative modules", async ({ page }) => {
-    // The cashier nav must not contain admin-only destinations.
-    await expect(page.getByRole("button", { name: /suppliers/i })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /purchase orders/i })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /expenses/i })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /users/i })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Supplier Directory" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Purchase Orders" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Operating Expenses" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Users & Roles" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Stock Adjustments" })).toHaveCount(0);
   });
 
   test("cashier cannot open administrative views via deep links", async ({ page }) => {
     await page.goto("/#app/suppliers");
-    await page.waitForTimeout(1500);
-    // Either redirected or shown an empty/denied view — never real supplier data.
+    await page.waitForTimeout(2000);
     await expect(page.getByText("Muller & Phipps Pakistan")).toHaveCount(0);
   });
 
   test("cashier can view sales history", async ({ page }) => {
-    await page.getByRole("button", { name: /sales/i }).first().click();
-    await expect(page.getByText(/sales history|invoicing ledger/i)).toBeVisible({
+    await page.getByRole("button", { name: "Sales History" }).click();
+    await expect(page.getByText(/Sales History & Invoicing Ledger/i)).toBeVisible({
       timeout: 20_000,
     });
   });

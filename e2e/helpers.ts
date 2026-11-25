@@ -8,8 +8,13 @@ import {
 
 export async function openLogin(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Sign In" }).first().click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  // Hydration can lag on a cold Vite dev server — retry the click until the
+  // React handlers are attached and the dialog opens.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Sign In", exact: true }).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 45_000, intervals: [1_000, 2_000, 3_000] });
 }
 
 export async function loginAdmin(page: Page) {
@@ -17,7 +22,7 @@ export async function loginAdmin(page: Page) {
   await page.getByPlaceholder("admin@mediflow.pk").fill(ADMIN_EMAIL);
   await page.getByPlaceholder("••••••••••••").fill(ADMIN_PASSWORD);
   await page.getByRole("button", { name: "Sign In to Admin Portal" }).click();
-  await expect(page.getByText("MediFlow ERP").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Good Morning,")).toBeVisible({ timeout: 45_000 });
 }
 
 export async function loginCashier(page: Page) {
@@ -26,5 +31,5 @@ export async function loginCashier(page: Page) {
   await page.getByPlaceholder("CASHIER-01").fill(CASHIER_EMAIL);
   await page.getByPlaceholder("Account password").fill(CASHIER_PASSWORD);
   await page.getByRole("button", { name: "Open POS Counter Terminal" }).click();
-  await expect(page.getByText("MediFlow ERP").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Point of Sale Terminal")).toBeVisible({ timeout: 45_000 });
 }
