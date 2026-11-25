@@ -156,12 +156,16 @@ export async function customerReturnRoutes(app: FastifyInstance): Promise<void> 
           status: z
             .enum(["all", "PENDING_INSPECTION", "APPROVED", "REJECTED", "REFUNDED"])
             .default("all"),
+          customerId: z.string().uuid().optional(),
+          saleId: z.string().uuid().optional(),
         }),
         request.query,
       );
       const search = query.search?.trim();
       const where = {
         ...(query.status !== "all" ? { status: query.status as never } : {}),
+        ...(query.customerId ? { customerId: query.customerId } : {}),
+        ...(query.saleId ? { saleId: query.saleId } : {}),
         ...(search
           ? {
               OR: [

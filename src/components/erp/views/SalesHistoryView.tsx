@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Search, Receipt, ArrowRight, Printer, Eye, Filter } from "lucide-react";
+import { Search, Receipt, Printer, RotateCcw, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -13,14 +13,28 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import type { SaleTransaction } from "@/types/pharmacy";
+import type { ApiSale } from "@/lib/api-endpoints";
 
 interface SalesHistoryViewProps {
   sales: SaleTransaction[];
+  apiMode?: boolean;
+  canReverse?: boolean;
+  busy?: boolean;
+  onReverseSale?: ((id: string, reason: string) => Promise<boolean>) | undefined;
 }
 
-export function SalesHistoryView({ sales }: SalesHistoryViewProps) {
+export function SalesHistoryView({
+  sales,
+  apiMode = false,
+  canReverse = false,
+  busy = false,
+  onReverseSale,
+}: SalesHistoryViewProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSale, setSelectedSale] = useState<SaleTransaction | null>(null);
+  const [reversing, setReversing] = useState<SaleTransaction | null>(null);
+  const [reason, setReason] = useState("");
+  const [confirming, setConfirming] = useState(false);
 
   const filtered = sales.filter(
     (s) =>
@@ -28,6 +42,33 @@ export function SalesHistoryView({ sales }: SalesHistoryViewProps) {
       s.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       s.cashierName.toLowerCase().includes(searchTerm.toLowerCase()),
   );
+
+  const selectedApi = selectedSale as ApiSale | undefined;
+  const canReverseSelected =
+    apiMode &&
+    canReverse &&
+    Boolean(onReverseSale) &&
+    selectedApi?.rawStatus === "COMPLETED" &&
+    (selectedApi.items ?? []).every((item) => !(item as { returnedQty?: number }).returnedQty);
+
+  const handleReverse = async () => {
+    if (!reversing || !onReverseSale) return;
+    if (reason.trim().length < 3) {
+      toast.error("A reversal reason of at least 3 characters is required.");
+      return;
+    }
+    setConfirming(true);
+    try {
+      const ok = await onReverseSale(reversing.id, reason.trim());
+      if (ok) {
+        setReversing(null);
+        setReason("");
+        setSelectedSale(null);
+      }
+    } finally {
+      setConfirming(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -157,6 +198,12 @@ export function SalesHistoryView({ sales }: SalesHistoryViewProps) {
                 <span>Net Total Paid ({selectedSale.paymentMethod})</span>
                 <span className="text-emerald-700">Rs. {selectedSale.netTotal.toFixed(2)}</span>
               </div>
+
+              {selectedApi && selectedApi.rawStatus !== "COMPLETED" && (
+                <p className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-500">
+                  This sale is {selectedSale.status.toLowerCase()} and can no longer be reversed.
+                </p>
+              )}
             </div>
           )}
 
@@ -168,6 +215,18 @@ export function SalesHistoryView({ sales }: SalesHistoryViewProps) {
             >
               Close
             </Button>
+            {canReverseSelected && (
+              <Button
+                className="rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-500"
+                disabled={busy}
+                onClick={() => {
+                  setReason("");
+                  setReversing(selectedSale);
+                }}
+              >
+                <RotateCcw className="size-3.5 mr-1" /> Reverse Sale
+              </Button>
+            )}
             <Button
               className="rounded-xl bg-slate-900 text-white text-xs font-bold"
               onClick={() => {
@@ -176,6 +235,80 @@ export function SalesHistoryView({ sales }: SalesHistoryViewProps) {
               }}
             >
               <Printer className="size-3.5 mr-1" /> Re-Print
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reversal Dialog */}
+      <Dialog
+        open={reversing !== null}
+        onOpenChange={(open) => {
+          if (!open && !confirming) {
+            setReversing(null);
+            setReason("");
+          }
+        }}
+      >
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base font-bold text-rose-700">
+              <AlertTriangle className="size-4" />
+              Reverse Invoice {reversing?.invoiceNumber}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              This permanently reverses the sale: the full amount is refunded, stock is returned to
+              the original batches via reversal movements, and the invoice can never be reversed
+              twice. The action is recorded in the audit trail.
+            </DialogDescription>
+          </DialogHeader>
+
+          {reversing && (
+            <div className="space-y-3 py-1 text-xs">
+              <div className="rounded-xl bg-slate-50 p-3">
+                <div className="flex justify-between font-bold text-slate-900">
+                  <span>Refund amount</span>
+                  <span>Rs. {reversing.netTotal.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-slate-500">
+                  <span>Customer</span>
+                  <span>{reversing.customerName}</span>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label className="block font-semibold text-slate-700">
+                  Reversal Reason (required)
+                </label>
+                <Textarea
+                  required
+                  minLength={3}
+                  placeholder="e.g. Billing error — wrong items charged"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  className="min-h-[80px] rounded-xl text-xs"
+                />
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              className="rounded-xl"
+              disabled={confirming}
+              onClick={() => {
+                setReversing(null);
+                setReason("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={confirming || busy || reason.trim().length < 3}
+              onClick={() => void handleReverse()}
+              className="rounded-xl bg-rose-600 text-white hover:bg-rose-500"
+            >
+              {confirming ? "Reversing…" : "Confirm Reversal"}
             </Button>
           </DialogFooter>
         </DialogContent>

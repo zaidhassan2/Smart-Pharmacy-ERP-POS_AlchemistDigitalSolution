@@ -5,6 +5,7 @@ import { csvHeaders, toCsv } from "../../lib/csv.js";
 import {
   addDaysToDateOnly,
   isDateOnlyString,
+  localDateOnly,
   parseDateOnly,
   todayInTimeZone,
   zonedDayRange,
@@ -212,11 +213,24 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
       const context = await getOperationalContext();
       const range = resolveRange(query, context.timeZone);
 
-      const [summary, purchases, trend] = await Promise.all([
+      // expenseDate is a business DATE; compare against pharmacy-local date
+      // bounds rather than the report's UTC instant range.
+      const expenseFrom = localDateOnly(range.from, context.timeZone);
+      const expenseTo = localDateOnly(range.to, context.timeZone);
+      const [summary, purchases, trend, expenses] = await Promise.all([
         salesSummary(range.from, range.to),
         purchasesSummary(range.from, range.to),
         salesTrend(6, context.timeZone),
+        prisma.expense.aggregate({
+          where: { expenseDate: { gte: expenseFrom, lt: expenseTo } },
+          _sum: { amount: true },
+        }),
       ]);
+      const operatingExpenseTotal = Math.round(
+        Number(expenses._sum.amount?.toString() ?? 0) * 100,
+      ) / 100;
+      const grossProfit = summary.grossProfit;
+      const operatingProfit = Math.round((grossProfit - operatingExpenseTotal) * 100) / 100;
 
       return ok(reply, {
         currency: context.currency,
@@ -236,9 +250,12 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
           note: "Supplier return credits are tracked separately and are not netted into gross profit.",
         },
         operatingExpenses: {
-          value: null,
-          note: "Operating expenses are not recorded by this system, so a true net profit cannot be reported.",
+          value: operatingExpenseTotal,
+          note: "Recorded operating expenses within the selected period.",
         },
+        operatingProfit,
+        // Net profit is intentionally not reported: items such as interest,
+        // tax and non-operating income are not tracked by this system.
         netProfit: null,
         trend,
       });

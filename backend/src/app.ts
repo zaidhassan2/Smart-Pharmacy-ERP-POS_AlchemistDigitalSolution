@@ -28,6 +28,7 @@ import { supplierReturnRoutes } from "./modules/supplier-returns/supplier-return
 import { alertRoutes } from "./modules/alerts/alerts.routes.js";
 import { dashboardRoutes } from "./modules/dashboard/dashboard.routes.js";
 import { reportRoutes } from "./modules/reports/reports.routes.js";
+import { expenseRoutes } from "./modules/expenses/expenses.routes.js";
 import { userRoutes } from "./modules/users/users.routes.js";
 import { settingsRoutes } from "./modules/settings/settings.routes.js";
 import { auditRoutes } from "./modules/audit/audit.routes.js";
@@ -141,6 +142,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
           { name: "supplier-returns" },
           { name: "alerts" },
           { name: "reports" },
+          { name: "expenses" },
           { name: "users" },
           { name: "settings" },
           { name: "audit" },
@@ -323,6 +325,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await api.register(alertRoutes);
       await api.register(dashboardRoutes);
       await api.register(reportRoutes);
+      await api.register(expenseRoutes);
       await api.register(userRoutes);
       await api.register(settingsRoutes);
       await api.register(auditRoutes);

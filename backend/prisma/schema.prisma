@@ -74,6 +74,7 @@ model User {
   customerReturns     CustomerReturn[]     @relation("CustomerReturnProcessor")
   supplierReturns     SupplierReturn[]
   verifiedInvoices    SupplierInvoice[]    @relation("InvoiceVerifier")
+  expenses            Expense[]            @relation("ExpenseCreator")
   alertsAcknowledged  Alert[]              @relation("AlertAcknowledger")
   alertPreferences    AlertPreference[]
 
@@ -916,6 +917,44 @@ model AlertEvent {
 
   @@index([alertId])
   @@map("alert_events")
+}
+
+// ---------------------------------------------------------------------------
+// Operating expenses
+// ---------------------------------------------------------------------------
+
+model ExpenseCategory {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String?
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  expenses    Expense[]
+
+  @@map("expense_categories")
+}
+
+model Expense {
+  id            String        @id @default(uuid())
+  categoryId    String        @map("category_id")
+  amount        Decimal       @db.Decimal(14, 2)
+  expenseDate   DateTime      @map("expense_date") @db.Date
+  description   String
+  paymentMethod PaymentMethod @default(CASH) @map("payment_method")
+  reference     String?
+  createdById   String        @map("created_by_id")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  category      ExpenseCategory @relation(fields: [categoryId], references: [id])
+  createdBy     User            @relation("ExpenseCreator", fields: [createdById], references: [id])
+
+  @@index([expenseDate])
+  @@index([categoryId])
+  @@index([createdById])
+  @@map("expenses")
 }
 
 // ---------------------------------------------------------------------------

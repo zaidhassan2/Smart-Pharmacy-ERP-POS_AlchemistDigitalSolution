@@ -91,6 +91,10 @@ import { UserManagementView } from "@/components/erp/views/UserManagementView";
 import { SettingsView } from "@/components/erp/views/SettingsView";
 import { AuditLogsView } from "@/components/erp/views/AuditLogsView";
 import { LoginModal } from "@/components/auth/LoginModal";
+import { ResetPasswordForm } from "@/components/auth/PasswordReset";
+import { BrandLogo } from "@/components/common/BrandLogo";
+import { StockAdjustmentsView } from "@/components/erp/views/StockAdjustmentsView";
+import { ExpensesView } from "@/components/erp/views/ExpensesView";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -174,6 +178,9 @@ function Index() {
   const [apiLoading, setApiLoading] = useState(apiMode);
   const [apiError, setApiError] = useState<string | null>(null);
   const [apiBusy, setApiBusy] = useState(false);
+  const [loginInitialMode, setLoginInitialMode] = useState<"login" | "forgot">("login");
+  const [resetToken, setResetToken] = useState<string | null>(null);
+  const [resetDone, setResetDone] = useState(false);
 
   const can = useCallback(
     (permission: string) => !apiMode || Boolean(sessionUser?.permissions.includes(permission)),
@@ -231,16 +238,30 @@ function Index() {
     [apiMode],
   );
 
+  const handleSessionExpired = useCallback(() => {
+    setSessionUser(null);
+    setAlerts([]);
+    setViewMode("public");
+    setActiveErpView("dashboard");
+    if (typeof window !== "undefined") window.location.hash = "";
+    setLoginInitialMode("login");
+    setIsLoginModalOpen(true);
+  }, []);
+
   const refresh = useCallback(async () => {
     if (!apiMode) return;
     try {
       await loadErpData(sessionUser);
       setApiError(null);
     } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        handleSessionExpired();
+        return;
+      }
       setApiError(errorMessage(error));
       toast.error(errorMessage(error));
     }
-  }, [apiMode, loadErpData, sessionUser]);
+  }, [apiMode, loadErpData, sessionUser, handleSessionExpired]);
 
   const runApi = useCallback(
     async (action: () => Promise<void>, successMessage?: string) => {
@@ -251,24 +272,43 @@ function Index() {
         setApiError(null);
         if (successMessage) toast.success(successMessage);
       } catch (error) {
+        if (error instanceof ApiError && error.status === 401) {
+          handleSessionExpired();
+          return;
+        }
         setApiError(errorMessage(error));
         toast.error(errorMessage(error));
       } finally {
         setApiBusy(false);
       }
     },
-    [loadErpData, sessionUser],
+    [loadErpData, sessionUser, handleSessionExpired],
   );
 
   // Parse URL hash or query params on load if provided
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const hash = window.location.hash.replace("#", "");
-      if (hash.startsWith("app")) {
-        const view = hash.replace("app/", "").replace("app", "") || "dashboard";
-        setViewMode("erp");
-        setActiveErpView(view);
-      }
+    if (typeof window === "undefined") return;
+    // Password reset links arrive as /reset-password?token=... or #reset-password?token=...
+    const params = new URLSearchParams(window.location.search);
+    const hash = window.location.hash.replace(/^#/, "");
+    const hashParams = new URLSearchParams(hash.includes("?") ? hash.split("?")[1] : "");
+    const token = params.get("token") ?? hashParams.get("token");
+    const isResetPath =
+      window.location.pathname.replace(/\/+$/, "") === "/reset-password" ||
+      hash.startsWith("reset-password");
+    if (token && (params.has("token") || isResetPath)) {
+      setResetToken(token);
+      return;
+    }
+    if (hash === "forgot-password") {
+      setLoginInitialMode("forgot");
+      setIsLoginModalOpen(true);
+      return;
+    }
+    if (hash.startsWith("app")) {
+      const view = hash.replace("app/", "").replace("app", "") || "dashboard";
+      setViewMode("erp");
+      setActiveErpView(view);
     }
   }, []);
 
@@ -310,6 +350,12 @@ function Index() {
 
   // Handlers
   const handleOpenErp = (targetView = "dashboard") => {
+    // In API mode the ERP is never reachable without an authenticated session.
+    if (apiMode && !sessionUser) {
+      setLoginInitialMode("login");
+      setIsLoginModalOpen(true);
+      return;
+    }
     setViewMode("erp");
     setActiveErpView(targetView);
     if (typeof window !== "undefined") {
@@ -335,6 +381,7 @@ function Index() {
           "dashboard",
           "categories",
           "stock-entry",
+          "stock-adjustments",
           "ai-invoice",
           "purchase-orders",
           "suppliers",
@@ -343,6 +390,7 @@ function Index() {
           "expiry",
           "low-stock",
           "reports-sales",
+          "expenses",
           "users",
           "settings",
           "audit-logs",
@@ -522,6 +570,34 @@ function Index() {
     );
   };
 
+  const handleUpdatePurchaseOrder = async (payload: {
+    id: string;
+    supplierId?: string | undefined;
+    expectedDeliveryDate?: string | undefined;
+    notes?: string | undefined;
+    items?: Array<{ medicineId: string; orderedQty: number; unitPrice: number }> | undefined;
+  }): Promise<boolean> => {
+    try {
+      setApiBusy(true);
+      await purchaseOrderApi.update(payload.id, {
+        ...(payload.supplierId ? { supplierId: payload.supplierId } : {}),
+        ...(payload.expectedDeliveryDate !== undefined
+          ? { expectedDeliveryDate: payload.expectedDeliveryDate || null }
+          : {}),
+        ...(payload.notes !== undefined ? { notes: payload.notes } : {}),
+        ...(payload.items ? { items: payload.items } : {}),
+      });
+      await loadErpData(sessionUser);
+      toast.success("Draft purchase order updated.");
+      return true;
+    } catch (error) {
+      toast.error(errorMessage(error));
+      return false;
+    } finally {
+      setApiBusy(false);
+    }
+  };
+
   const handleAddSupplier = (newSup: Supplier) => {
     if (apiMode) {
       void runApi(async () => {
@@ -532,6 +608,8 @@ function Index() {
           email: newSup.email || undefined,
           address: newSup.address || undefined,
           city: newSup.city || undefined,
+          ntn: (newSup as { ntn?: string }).ntn || undefined,
+          notes: (newSup as { notes?: string }).notes || undefined,
         });
       }, `${newSup.name} registered.`);
       return;
@@ -835,10 +913,65 @@ function Index() {
     toast.success("Signed out.");
   };
 
+  // In API mode the ERP shell is never rendered without an authenticated
+  // session; visitors always land on the public page / login modal instead.
+  const erpLocked = apiMode && !sessionUser;
+
+  // Standalone password-reset screen (linked from /reset-password?token=...)
+  if (resetToken) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-card">
+          <div className="mb-6 flex items-center gap-3">
+            <BrandLogo size="sm" iconOnly />
+            <div>
+              <h1 className="text-lg font-bold text-slate-900">MediFlow ERP</h1>
+              <p className="text-xs text-slate-500">Reset your password</p>
+            </div>
+          </div>
+          {resetDone ? (
+            <div className="space-y-3 text-xs">
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-emerald-800">
+                Password updated. All existing sessions were signed out; sign in with your new
+                password.
+              </div>
+              <Button
+                className="w-full rounded-xl bg-slate-900 text-xs font-bold text-white"
+                onClick={() => {
+                  setResetToken(null);
+                  setResetDone(false);
+                  setLoginInitialMode("login");
+                  setIsLoginModalOpen(true);
+                }}
+              >
+                Go to sign in
+              </Button>
+            </div>
+          ) : (
+            <ResetPasswordForm
+              token={resetToken}
+              onSubmit={async (token, newPassword) => {
+                await authApi.resetPassword(token, newPassword);
+                setResetDone(true);
+              }}
+              onDone={() => {
+                setResetToken(null);
+                setResetDone(false);
+                setLoginInitialMode("login");
+                setIsLoginModalOpen(true);
+              }}
+            />
+          )}
+        </div>
+        <Toaster position="bottom-right" />
+      </div>
+    );
+  }
+
   // Render view
   return (
     <>
-      {viewMode === "public" ? (
+      {viewMode === "public" || erpLocked ? (
         <LandingPage onOpenApp={handleOpenErp} onOpenLogin={() => setIsLoginModalOpen(true)} />
       ) : (
         <ErpShell
@@ -983,6 +1116,30 @@ function Index() {
             />
           )}
 
+          {activeErpView === "stock-adjustments" && (
+            <StockAdjustmentsView
+              medicines={medicines}
+              apiMode={apiMode}
+              busy={apiBusy}
+              onSubmit={async (payload) => {
+                try {
+                  setApiBusy(true);
+                  const result = await inventoryApi.adjust(payload);
+                  await loadErpData(sessionUser);
+                  toast.success(`Stock adjusted: ${result.previousQty} → ${result.newQty} units.`);
+                  return true;
+                } catch (error) {
+                  toast.error(errorMessage(error));
+                  return false;
+                } finally {
+                  setApiBusy(false);
+                }
+              }}
+            />
+          )}
+
+          {activeErpView === "expenses" && <ExpensesView apiMode={apiMode} />}
+
           {activeErpView === "ai-invoice" && (
             <AiInvoiceUploadView
               medicines={medicines}
@@ -1024,6 +1181,22 @@ function Index() {
                   return false;
                 }
               }}
+              onUpdatePo={apiMode ? handleUpdatePurchaseOrder : undefined}
+              onCancelPo={
+                apiMode
+                  ? async (id) => {
+                      try {
+                        await purchaseOrderApi.cancel(id);
+                        await loadErpData(sessionUser);
+                        toast.success("Purchase order cancelled.");
+                        return true;
+                      } catch (error) {
+                        toast.error(errorMessage(error));
+                        return false;
+                      }
+                    }
+                  : undefined
+              }
               userRole={userRole}
             />
           )}
@@ -1032,7 +1205,30 @@ function Index() {
             <SupplierManagementView
               suppliers={suppliers}
               onAddSupplier={handleAddSupplier}
-              userRole={userRole}
+              apiMode={apiMode}
+              canManage={can("suppliers.manage")}
+              onUpdateSupplier={async (id, payload) => {
+                try {
+                  await supplierApi.update(id, payload);
+                  await loadErpData(sessionUser);
+                  toast.success("Supplier updated.");
+                  return true;
+                } catch (error) {
+                  toast.error(errorMessage(error));
+                  return false;
+                }
+              }}
+              onDeactivateSupplier={async (id) => {
+                try {
+                  await supplierApi.remove(id);
+                  await loadErpData(sessionUser);
+                  toast.success("Supplier deactivated.");
+                  return true;
+                } catch (error) {
+                  toast.error(errorMessage(error));
+                  return false;
+                }
+              }}
             />
           )}
 
@@ -1049,10 +1245,44 @@ function Index() {
             />
           )}
 
-          {activeErpView === "sales" && <SalesHistoryView sales={sales} />}
+          {activeErpView === "sales" && (
+            <SalesHistoryView
+              sales={sales}
+              apiMode={apiMode}
+              canReverse={can("sales.reverse")}
+              busy={apiBusy}
+              onReverseSale={async (id, reason) => {
+                try {
+                  await posApi.reverse(id, reason);
+                  await loadErpData(sessionUser);
+                  toast.success("Sale reversed and stock restored.");
+                  return true;
+                } catch (error) {
+                  toast.error(errorMessage(error));
+                  return false;
+                }
+              }}
+            />
+          )}
 
           {activeErpView === "customers" && (
-            <CustomerManagementView customers={customers} onAddCustomer={handleAddCustomer} />
+            <CustomerManagementView
+              customers={customers}
+              onAddCustomer={handleAddCustomer}
+              apiMode={apiMode}
+              canManage={can("customers.manage")}
+              onEditCustomer={async (id, payload) => {
+                try {
+                  await customerApi.update(id, payload);
+                  await loadErpData(sessionUser);
+                  toast.success("Customer profile updated.");
+                  return true;
+                } catch (error) {
+                  toast.error(errorMessage(error));
+                  return false;
+                }
+              }}
+            />
           )}
 
           {activeErpView === "customer-returns" && (
@@ -1161,9 +1391,28 @@ function Index() {
       {/* Enterprise Dual Staff Login Modal (Admin & Cashier) */}
       <LoginModal
         isOpen={isLoginModalOpen}
-        onClose={() => setIsLoginModalOpen(false)}
+        onClose={() => {
+          setIsLoginModalOpen(false);
+          setLoginInitialMode("login");
+        }}
         apiMode={apiMode}
+        initialMode={loginInitialMode}
         onAuthenticate={apiMode ? handleAuthenticate : undefined}
+        onForgotPassword={
+          apiMode
+            ? async (email) => {
+                const result = await authApi.forgotPassword(email);
+                return { message: result.message, devToken: result.devToken };
+              }
+            : undefined
+        }
+        onResetPassword={
+          apiMode
+            ? async (token, newPassword) => {
+                await authApi.resetPassword(token, newPassword);
+              }
+            : undefined
+        }
         onLogin={(role, initialView) => {
           setUserRole(role);
           handleOpenErp(initialView);

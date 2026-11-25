@@ -40,6 +40,10 @@ const saleSchema = quoteSchema.extend({
   idempotencyKey: z.string().trim().min(8).max(200).optional(),
 });
 
+const reversalSchema = z.object({
+  reason: z.string().trim().min(3).max(500),
+});
+
 interface AllocationLine {
   medicineId: string;
   batchId: string;
@@ -606,6 +610,7 @@ export async function salesRoutes(app: FastifyInstance): Promise<void> {
     async (request, reply) => {
       const auth = requirePermission(request, "sales.reverse");
       const { id } = parse(idParamSchema, request.params);
+      const body = parse(reversalSchema, request.body ?? {});
 
       await prisma.$transaction(async (tx) => {
         const locked = await tx.$queryRaw<Array<{ id: string; status: string }>>`
@@ -652,7 +657,7 @@ export async function salesRoutes(app: FastifyInstance): Promise<void> {
               newQty: next,
               referenceType: "SALE_REVERSAL",
               referenceId: sale.id,
-              reason: `Sale ${sale.invoiceNumber} reversed`,
+              reason: `Sale ${sale.invoiceNumber} reversed: ${body.reason}`,
               userId: auth.user.id,
             });
           }
@@ -674,6 +679,7 @@ export async function salesRoutes(app: FastifyInstance): Promise<void> {
         module: "pos",
         entityType: "sale",
         entityId: id,
+        after: { reason: body.reason, status: "REVERSED" },
         ip: clientIp(request),
         correlationId: request.correlationId,
       });

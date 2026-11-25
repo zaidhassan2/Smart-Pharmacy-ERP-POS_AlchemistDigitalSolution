@@ -32,6 +32,8 @@ export const PERMISSIONS: PermissionDefinition[] = [
   { code: "alerts.manage", module: "alerts", description: "Acknowledge/resolve alerts" },
   { code: "reports.inventory", module: "reports", description: "View inventory reports" },
   { code: "reports.financial", module: "reports", description: "View financial reports" },
+  { code: "expenses.view", module: "expenses", description: "View operating expenses" },
+  { code: "expenses.manage", module: "expenses", description: "Record and manage operating expenses" },
   { code: "users.manage", module: "users", description: "Manage application users" },
   { code: "settings.view", module: "settings", description: "View pharmacy settings" },
   { code: "settings.manage", module: "settings", description: "Update pharmacy settings" },
