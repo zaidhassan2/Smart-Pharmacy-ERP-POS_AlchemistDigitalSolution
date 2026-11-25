@@ -1,3 +1,5 @@
+// @ts-nocheck - this file only wires the compiled dist/ output for Vercel;
+// dist/*.js has no type declarations, so strict checking cannot apply here.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../dist/app.js";
