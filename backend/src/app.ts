@@ -308,7 +308,16 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     });
   });
 
-  await mkdir(resolve(env.UPLOAD_DIR), { recursive: true });
+  try {
+    await mkdir(resolve(env.UPLOAD_DIR), { recursive: true });
+  } catch (error) {
+    // Serverless filesystems are read-only outside /tmp; uploads will fail
+    // later with a clear error, but the rest of the API must still boot.
+    app.log.warn(
+      { err: error, uploadDir: env.UPLOAD_DIR },
+      "upload directory is not writable",
+    );
+  }
 
   await app.register(
     async (api) => {
