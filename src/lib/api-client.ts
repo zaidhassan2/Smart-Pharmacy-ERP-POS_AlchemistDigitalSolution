@@ -9,9 +9,32 @@
  * failure is surfaced to the user.
  */
 
-const rawBaseUrl = (import.meta.env["VITE_API_BASE_URL"] as string | undefined)?.trim() ?? "";
+const rawBaseUrl = (import.meta.env["VITE_API_BASE_URL"] as string | undefined) ?? "";
 
-export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, "");
+/**
+ * The backend mounts all routes under /api/v1. Accept the common misconfiguration
+ * of pointing VITE_API_BASE_URL at the bare host (or .../api) and normalize it,
+ * so a missing suffix cannot silently produce 401s on public auth endpoints.
+ */
+export function normalizeApiBaseUrl(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  if (!trimmed) return "";
+  try {
+    const url = new URL(trimmed);
+    const path = url.pathname.replace(/\/+$/, "");
+    if (path === "" || path === "/") url.pathname = "/api/v1";
+    else if (path.endsWith("/api/v1")) url.pathname = path;
+    else if (path.endsWith("/api")) url.pathname = `${path}/v1`;
+    else url.pathname = `${path}/api/v1`;
+    url.search = "";
+    url.hash = "";
+    return url.toString().replace(/\/+$/, "");
+  } catch {
+    return trimmed;
+  }
+}
+
+export const API_BASE_URL = normalizeApiBaseUrl(rawBaseUrl);
 
 export function isApiMode(): boolean {
   return API_BASE_URL.length > 0;
