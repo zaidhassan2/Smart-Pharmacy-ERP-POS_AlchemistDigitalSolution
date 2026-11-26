@@ -1415,7 +1415,19 @@ function Index() {
         }
         onLogin={(role, initialView) => {
           setUserRole(role);
-          handleOpenErp(initialView);
+          if (apiMode) {
+            // The session was just verified by onAuthenticate — enter the ERP
+            // directly instead of re-checking sessionUser state (which may not
+            // have flushed yet and would bounce the user back to the modal).
+            setViewMode("erp");
+            setActiveErpView(initialView);
+            if (typeof window !== "undefined") {
+              window.location.hash = `app/${initialView}`;
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+          } else {
+            handleOpenErp(initialView);
+          }
           if (apiMode) {
             toast.success(
               role === "admin"
