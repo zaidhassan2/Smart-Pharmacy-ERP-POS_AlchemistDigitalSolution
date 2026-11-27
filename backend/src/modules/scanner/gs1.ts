@@ -280,13 +280,60 @@ function buildResult(
 
 const URL_PATTERN = /^https?:\/\//i;
 const DIGITS_ONLY = /^\d+$/;
+/** Symbology identifiers scanners prepend, e.g. "]d2" (GS1 DataMatrix), "]Q3" (GS1 QR). */
+const SYMBOLOGY_PREFIX = /^\][a-zA-Z]\d/;
+
+/**
+ * Parse a GS1 Digital Link URI such as
+ *   https://id.gs1.org/01/08961101540166/10/LOT42/17/260101
+ * Path segments alternate AI / value. Only treated as a Digital Link when at
+ * least one recognised AI is present — ordinary product URLs stay kind URL.
+ */
+function parseDigitalLink(raw: string): ParsedBarcode | null {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+
+  const segments = url.pathname.split("/").filter(Boolean);
+  if (segments.length < 2 || segments.length % 2 !== 0) return null;
+
+  const ai: Record<string, string> = {};
+  const warnings: string[] = [];
+  for (let i = 0; i < segments.length; i += 2) {
+    const code = segments[i] ?? "";
+    const value = segments[i + 1] ?? "";
+    const def = AI_TABLE[code];
+    if (!def) {
+      warnings.push(`Unsupported AI (${code}) ignored`);
+      continue;
+    }
+    try {
+      ai[code] = decodeURIComponent(value);
+    } catch {
+      ai[code] = value;
+    }
+  }
+  // Trust the Digital Link interpretation only on gs1.org hosts or when at
+  // least two AIs are present — a lone "/01/..." path on an ordinary site is
+  // just a URL.
+  const recognized = Object.keys(ai).length;
+  const isGs1Host = /(^|\.)gs1\.org$/i.test(url.hostname);
+  if (!isGs1Host && recognized < 2) return null;
+  return buildResult(raw, ai, warnings, "GS1");
+}
 
 /**
  * Parse any scanner payload into structured barcode data.
  * Never throws — malformed input returns kind TEXT/GTIN with warnings.
  */
 export function parseBarcodePayload(rawInput: string, symbology?: string): ParsedBarcode {
-  const raw = normalizeRawPayload(rawInput);
+  let raw = normalizeRawPayload(rawInput);
+  // Strip scanner symbology identifiers like "]d2" / "]Q3" / "]e0".
+  if (SYMBOLOGY_PREFIX.test(raw)) raw = raw.slice(3);
   const base: ParsedBarcode = { kind: "TEXT", raw, ai: {}, warnings: [] };
   if (symbology !== undefined) base.symbology = symbology;
 
@@ -296,6 +343,13 @@ export function parseBarcodePayload(rawInput: string, symbology?: string): Parse
   }
 
   if (URL_PATTERN.test(raw)) {
+    // GS1 Digital Link carries product data inside the URL path — parse it,
+    // but never fetch or open the URL itself.
+    const digitalLink = parseDigitalLink(raw);
+    if (digitalLink) {
+      if (symbology !== undefined) digitalLink.symbology = symbology;
+      return digitalLink;
+    }
     base.kind = "URL";
     base.warnings.push("Payload is a URL; it is never fetched or opened automatically");
     return base;

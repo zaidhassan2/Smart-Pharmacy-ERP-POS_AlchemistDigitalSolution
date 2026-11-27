@@ -212,6 +212,7 @@ model Medicine {
   supplierReturnItems  SupplierReturnItem[]
   scanEventsMatched    ScanEvent[]           @relation("ScanMatchedMedicine")
   scanEventsConfirmed  ScanEvent[]           @relation("ScanConfirmedMedicine")
+  identifiers          MedicineIdentifier[]
 
   @@index([categoryId])
   @@index([name])
@@ -791,6 +792,19 @@ model IdempotencyKey {
   @@unique([scope, key])
   @@index([expiresAt])
   @@map("idempotency_keys")
+}
+
+model MedicineIdentifier {
+  id         String   @id @default(uuid())
+  medicineId String   @map("medicine_id")
+  kind       String // GTIN | BARCODE | ALIAS
+  value      String   @unique
+  source     String? // MANUAL | SCAN | EXTERNAL:<provider>
+  createdAt  DateTime @default(now()) @map("created_at")
+  medicine   Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+
+  @@index([medicineId])
+  @@map("medicine_identifiers")
 }
 
 model ScanEvent {
