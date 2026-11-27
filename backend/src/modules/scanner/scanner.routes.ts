@@ -49,10 +49,16 @@ const medicineFieldsSchema = z.object({
   defaultMrp: z.coerce.number().min(0).max(10_000_000).optional(),
 });
 
+const identifierSchema = z.object({
+  kind: z.enum(["GTIN", "BARCODE", "ALIAS"]),
+  value: z.string().trim().min(1).max(64),
+});
+
 const confirmSchema = z.object({
   scanEventId: z.string().uuid().optional(),
   medicineId: z.string().uuid().optional(),
   medicine: medicineFieldsSchema.optional(),
+  identifiers: z.array(identifierSchema).max(10).optional(),
   supplierId: z.string().uuid().optional(),
   batch: z.object({
     batchNumber: z.string().trim().min(1).max(80),
@@ -120,7 +126,38 @@ export async function scannerRoutes(app: FastifyInstance): Promise<void> {
       });
 
       // Non-product payloads stop here — never treated as medicine data.
+      // Exception: plain-text symbologies (e.g. Code 128 carton codes) can be
+      // registered product aliases, so check identifiers before giving up.
       if (parsed.kind === "URL" || parsed.kind === "TEXT") {
+        if (parsed.kind === "TEXT") {
+          const aliasMatch = await prisma.medicine.findFirst({
+            where: { identifiers: { some: { value: parsed.raw.slice(0, 64) } } },
+            include: { category: true },
+          });
+          if (aliasMatch) {
+            await prisma.scanEvent.update({
+              where: { id: scanEvent.id },
+              data: {
+                status: "IDENTIFIED",
+                lookupSource: "internal",
+                matchedMedicineId: aliasMatch.id,
+              },
+            });
+            const context = await getOperationalContext();
+            return ok(reply, {
+              scanEventId: scanEvent.id,
+              parsed,
+              match: {
+                type: "existing" as const,
+                source: "internal" as const,
+                medicine: presentMedicine(
+                  { ...aliasMatch, batches: [] },
+                  { today: context.today, expiryLeadDays: context.expiryLeadDays },
+                ),
+              },
+            });
+          }
+        }
         await prisma.scanEvent.update({
           where: { id: scanEvent.id },
           data: { status: "FAILED", error: parsed.warnings[0] ?? "Unrecognised payload" },
@@ -132,14 +169,16 @@ export async function scannerRoutes(app: FastifyInstance): Promise<void> {
         });
       }
 
-      // Priority 1: existing inventory — GTIN column, then barcode matches.
+      // Priority 1: existing inventory — GTIN column, barcode, alias identifiers.
       const gtins = gtinCandidates(parsed.gtin, parsed.raw);
+      const identifierValues = [...new Set([parsed.raw.slice(0, 64), ...gtins])];
       const medicine = await prisma.medicine.findFirst({
         where: {
           OR: [
             ...(parsed.gtin ? [{ gtin: parsed.gtin }] : []),
             { barcode: parsed.raw.slice(0, 64) },
             ...gtins.map((gtin) => ({ barcode: gtin })),
+            { identifiers: { some: { value: { in: identifierValues } } } },
           ],
         },
         include: { category: true },
@@ -306,6 +345,40 @@ export async function scannerRoutes(app: FastifyInstance): Promise<void> {
         }
 
         if (!medicineId) throw errors.validation("A medicine is required");
+
+        // Register barcode identifiers (scanned aliases, GTINs, extra codes).
+        // A value already bound to a different medicine is a hard conflict —
+        // identifiers are never silently moved between products.
+        const identifierInputs: Array<{ kind: string; value: string }> = [
+          ...(body.identifiers ?? []),
+        ];
+        if (body.medicine?.gtin) {
+          identifierInputs.push({ kind: "GTIN", value: body.medicine.gtin });
+        }
+        if (body.medicine?.barcode && body.medicine.barcode !== body.medicine.gtin) {
+          identifierInputs.push({ kind: "BARCODE", value: body.medicine.barcode });
+        }
+        for (const identifier of identifierInputs) {
+          const value = identifier.value.trim();
+          if (!value) continue;
+          const existing = await tx.medicineIdentifier.findUnique({ where: { value } });
+          if (existing && existing.medicineId !== medicineId) {
+            throw errors.conflict(
+              `Identifier "${value}" is already assigned to another medicine`,
+              { identifier: value, existingMedicineId: existing.medicineId },
+            );
+          }
+          await tx.medicineIdentifier.upsert({
+            where: { value },
+            update: {},
+            create: {
+              medicineId,
+              kind: identifier.kind,
+              value,
+              source: "SCAN",
+            },
+          });
+        }
 
         const batch = await createBatchWithMovement(tx, {
           medicineId,

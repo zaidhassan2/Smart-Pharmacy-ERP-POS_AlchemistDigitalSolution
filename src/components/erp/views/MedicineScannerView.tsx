@@ -4,6 +4,8 @@ import {
   Camera,
   CameraOff,
   CheckCircle2,
+  Flashlight,
+  FlashlightOff,
   History,
   ImageUp,
   Keyboard,
@@ -24,6 +26,7 @@ import {
   type ScannerLookupResult,
 } from "@/lib/api-endpoints";
 import { ApiError, errorMessage } from "@/lib/api-client";
+import { decodeImageWithRetries, ocrExtractFields } from "@/lib/barcode-image";
 import type { CategoryInfo, Supplier } from "@/types/pharmacy";
 
 type Phase = "scan" | "form" | "done";
@@ -106,6 +109,14 @@ export function MedicineScannerView({
   const [scanning, setScanning] = useState(false);
   const [history, setHistory] = useState<ScannerHistoryEvent[]>([]);
   const [showHistory, setShowHistory] = useState(false);
+  const [detections, setDetections] = useState<Array<{
+    text: string;
+    format?: string | undefined;
+  }> | null>(null);
+  const [torchSupported, setTorchSupported] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const [ocrBusy, setOcrBusy] = useState(false);
+  const [unverified, setUnverified] = useState<Set<keyof FormState>>(new Set());
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
@@ -132,12 +143,60 @@ export function MedicineScannerView({
   // -------------------------------------------------------------------------
 
   const stopCamera = useCallback(() => {
+    if (collectRef.current.timer !== null) {
+      clearTimeout(collectRef.current.timer);
+      collectRef.current.timer = null;
+    }
+    collectRef.current.map.clear();
+    setDetections(null);
     controlsRef.current?.stop();
     controlsRef.current = null;
     setScanning(false);
+    setTorchOn(false);
   }, []);
 
   useEffect(() => () => stopCamera(), [stopCamera]);
+
+  // Multi-detection collection: gather unique decodes for a short window so
+  // the admin can pick the right symbol when several barcodes are in frame.
+  const collectRef = useRef<{
+    map: Map<string, { format?: string | undefined }>;
+    timer: ReturnType<typeof setTimeout> | null;
+  }>({ map: new Map(), timer: null });
+
+  const finishCollection = () => {
+    const entries = [...collectRef.current.map.entries()];
+    collectRef.current.map.clear();
+    collectRef.current.timer = null;
+    stopCamera();
+    if (entries.length === 0) return;
+    if (entries.length === 1) {
+      const [text, meta] = entries[0]!;
+      void handleDecoded(text, meta.format);
+      return;
+    }
+    setDetections(entries.map(([text, meta]) => ({ text, format: meta.format })));
+  };
+
+  const collectDetection = (text: string, format?: string) => {
+    if (!collectRef.current.map.has(text)) {
+      collectRef.current.map.set(text, { format });
+    }
+    if (collectRef.current.timer === null) {
+      collectRef.current.timer = setTimeout(finishCollection, 1600);
+    }
+  };
+
+  const toggleTorch = async () => {
+    const track = (videoRef.current?.srcObject as MediaStream | null)?.getVideoTracks?.()[0];
+    if (!track) return;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: !torchOn } as MediaTrackConstraintSet] });
+      setTorchOn((v) => !v);
+    } catch {
+      setTorchSupported(false);
+    }
+  };
 
   const startCamera = useCallback(
     async (deviceId?: string) => {
@@ -163,11 +222,22 @@ export function MedicineScannerView({
             return;
           }
           lastDecodeRef.current = { text, at: now };
-          stopCamera();
-          void handleDecoded(text, format);
+          collectDetection(text, format);
         });
         controlsRef.current = controls;
         setScanning(true);
+
+        // Best-effort continuous autofocus + torch capability detection.
+        const track = (video.srcObject as MediaStream | null)?.getVideoTracks?.()[0];
+        if (track) {
+          track
+            .applyConstraints({
+              advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet],
+            })
+            .catch(() => undefined);
+          const caps = track.getCapabilities() as MediaTrackCapabilities & { torch?: boolean };
+          setTorchSupported(Boolean(caps.torch));
+        }
       } catch (error) {
         const name = error instanceof Error ? error.name : "";
         if (name === "NotAllowedError" || name === "SecurityError") {
@@ -202,18 +272,34 @@ export function MedicineScannerView({
   const handleUpload = useCallback(
     async (file: File) => {
       setBusy(true);
-      const url = URL.createObjectURL(file);
       try {
         const reader = readerRef.current ?? new BrowserMultiFormatReader();
         readerRef.current = reader;
-        const result = await reader.decodeFromImageUrl(url);
-        await handleDecoded(result.getText(), result.getBarcodeFormat()?.toString());
+        const result = await decodeImageWithRetries(reader, file);
+        if (result) {
+          await handleDecoded(result.getText(), result.getBarcodeFormat()?.toString());
+          return;
+        }
+        // Barcode decoding failed — fall back to OCR extraction.
+        setOcrBusy(true);
+        try {
+          const ocr = await ocrExtractFields(file);
+          applyOcrToForm(ocr);
+          toast.info(
+            ocr.gtinCandidates.length > 0 || ocr.name
+              ? "Barcode not found — OCR extracted text below. Verify every field before saving."
+              : "No barcode or readable text found. Enter details manually.",
+          );
+        } catch {
+          toast.error(
+            "No barcode could be decoded and OCR failed. Try a clearer photo or enter details manually.",
+          );
+        } finally {
+          setOcrBusy(false);
+        }
       } catch {
-        toast.error(
-          "No barcode could be decoded from that image. Try a clearer photo or enter details manually.",
-        );
+        toast.error("Could not process that image.");
       } finally {
-        URL.revokeObjectURL(url);
         setBusy(false);
       }
     },
@@ -328,12 +414,66 @@ export function MedicineScannerView({
 
     setForm(next);
     setAutoFields(auto);
+    setUnverified(new Set());
+  };
+
+  // OCR fallback: prefill the form but mark every value as unverified.
+  const applyOcrToForm = (ocr: {
+    gtinCandidates: string[];
+    name?: string | undefined;
+    batch?: string | undefined;
+    mfgDate?: string | undefined;
+    expiryDate?: string | undefined;
+    serial?: string | undefined;
+    mrp?: string | undefined;
+  }) => {
+    const next: FormState = { ...EMPTY_FORM };
+    const ocrFields = new Set<keyof FormState>();
+    const gtin = ocr.gtinCandidates.find((v) => [8, 12, 13, 14].includes(v.length));
+    if (gtin) {
+      next.gtin = gtin;
+      next.barcode = gtin;
+      ocrFields.add("gtin");
+      ocrFields.add("barcode");
+    }
+    if (ocr.name) {
+      next.name = ocr.name;
+      ocrFields.add("name");
+    }
+    if (ocr.batch) {
+      next.batchNumber = ocr.batch;
+      ocrFields.add("batchNumber");
+    }
+    if (ocr.mfgDate) {
+      next.mfgDate = ocr.mfgDate;
+      ocrFields.add("mfgDate");
+    }
+    if (ocr.expiryDate) {
+      next.expiryDate = ocr.expiryDate;
+      ocrFields.add("expiryDate");
+    }
+    if (ocr.serial) {
+      next.serialNumber = ocr.serial;
+      ocrFields.add("serialNumber");
+    }
+    if (ocr.mrp) {
+      next.mrp = ocr.mrp;
+      ocrFields.add("mrp");
+    }
+    setForm(next);
+    setAutoFields(new Set());
+    setUnverified(ocrFields);
+    setLookup(null);
+    setMedicineId(undefined);
+    setIsNewMedicine(true);
+    setPhase("form");
   };
 
   const startManualEntry = () => {
     setLookup(null);
     setForm(EMPTY_FORM);
     setAutoFields(new Set());
+    setUnverified(new Set());
     setMedicineId(undefined);
     setIsNewMedicine(true);
     setPhase("form");
@@ -344,6 +484,7 @@ export function MedicineScannerView({
     setLookup(null);
     setForm(EMPTY_FORM);
     setAutoFields(new Set());
+    setUnverified(new Set());
     setMedicineId(undefined);
     setIsNewMedicine(true);
     void loadHistory();
@@ -373,16 +514,25 @@ export function MedicineScannerView({
     const empty = typeof form[key] === "string" ? !(form[key] as string).trim() : false;
     const base = "h-9 text-xs rounded-xl";
     if (required && empty) return `${base} border-red-300 focus-visible:ring-red-400`;
+    if (unverified.has(key) && !empty) return `${base} border-amber-300 bg-amber-50/70`;
     if (autoFields.has(key) && !empty) return `${base} border-emerald-300 bg-emerald-50/60`;
     return base;
   };
 
-  const autoBadge = (key: keyof FormState) =>
-    autoFields.has(key) && form[key] ? (
+  const autoBadge = (key: keyof FormState) => {
+    if (unverified.has(key) && form[key]) {
+      return (
+        <span className="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-700 uppercase">
+          ocr
+        </span>
+      );
+    }
+    return autoFields.has(key) && form[key] ? (
       <span className="ml-1 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700 uppercase">
         auto
       </span>
     ) : null;
+  };
 
   const handleConfirm = async () => {
     if (missingRequired.length > 0) {
@@ -476,6 +626,44 @@ export function MedicineScannerView({
         </Button>
       </div>
 
+      {/* Multiple detections — let the admin pick the right symbol */}
+      {detections && phase === "scan" && (
+        <div className="rounded-2xl border border-cyan-200 bg-cyan-50/60 p-4">
+          <p className="mb-2 text-xs font-bold text-cyan-900">
+            Multiple barcodes detected — select the correct one:
+          </p>
+          <div className="flex flex-col gap-2">
+            {detections.map((d) => (
+              <button
+                key={d.text}
+                type="button"
+                onClick={() => {
+                  setDetections(null);
+                  void handleDecoded(d.text, d.format);
+                }}
+                className="flex items-center justify-between rounded-xl border border-cyan-200 bg-white px-3 py-2 text-left text-xs hover:border-cyan-400"
+              >
+                <span className="font-mono text-slate-700 break-all">{d.text}</span>
+                <Badge variant="secondary" className="ml-2 shrink-0 text-[10px]">
+                  {d.format ?? "CODE"}
+                </Badge>
+              </button>
+            ))}
+          </div>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="mt-2 text-xs"
+            onClick={() => {
+              setDetections(null);
+              void startCamera();
+            }}
+          >
+            Resume scanning
+          </Button>
+        </div>
+      )}
+
       {/* State A — scanning */}
       {phase === "scan" && (
         <div className="grid gap-4 lg:grid-cols-3">
@@ -535,14 +723,34 @@ export function MedicineScannerView({
                   <SwitchCamera className="mr-1.5 size-3.5" /> Switch Camera
                 </Button>
               )}
+              {torchSupported && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="rounded-xl text-xs"
+                  onClick={() => void toggleTorch()}
+                >
+                  {torchOn ? (
+                    <FlashlightOff className="mr-1.5 size-3.5" />
+                  ) : (
+                    <Flashlight className="mr-1.5 size-3.5" />
+                  )}
+                  {torchOn ? "Torch Off" : "Torch"}
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="outline"
                 className="rounded-xl text-xs"
                 onClick={() => fileInputRef.current?.click()}
-                disabled={busy}
+                disabled={busy || ocrBusy}
               >
-                <ImageUp className="mr-1.5 size-3.5" /> Upload Image
+                {ocrBusy ? (
+                  <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                ) : (
+                  <ImageUp className="mr-1.5 size-3.5" />
+                )}
+                {ocrBusy ? "Reading text…" : "Upload Image"}
               </Button>
               <Button
                 size="sm"
@@ -616,8 +824,18 @@ export function MedicineScannerView({
               </Badge>
             )}
           </div>
+          <p className="mt-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">
+            {parsed.kind === "GS1"
+              ? "GS1 barcode decoded — application identifiers extracted"
+              : parsed.kind === "GTIN"
+                ? "1D barcode decoded — GTIN check-digit verified"
+                : parsed.kind === "URL"
+                  ? "QR decoded — URL payload (never opened automatically)"
+                  : "Barcode decoded — unrecognised payload"}
+            {parsed.gtinCheckDigitValid === false && " · check digit invalid"}
+          </p>
           {parsed.warnings.length > 0 && (
-            <p className="mt-2 text-[11px] text-amber-700">{parsed.warnings[0]}</p>
+            <p className="mt-1 text-[11px] text-amber-700">{parsed.warnings[0]}</p>
           )}
         </div>
       )}

@@ -129,6 +129,29 @@ describe("parseBarcodePayload — GS1 DataMatrix element strings", () => {
     const empty = parseBarcodePayload("   ");
     expect(empty.warnings.join(" ")).toMatch(/empty/i);
   });
+
+  it("parses GS1 Digital Link QR payloads", () => {
+    const parsed = parseBarcodePayload(
+      "https://id.gs1.org/01/08961101540166/10/LOT77/17/260101/21/SN42",
+      "QR_CODE",
+    );
+    expect(parsed.kind).toBe("GS1");
+    expect(parsed.gtin).toBe("08961101540166");
+    expect(parsed.batch).toBe("LOT77");
+    expect(parsed.expiryDate?.iso).toBe("2026-01-01");
+    expect(parsed.serial).toBe("SN42");
+  });
+
+  it("keeps ordinary product URLs as URL kind", () => {
+    const parsed = parseBarcodePayload("https://example.com/01/12345", "QR_CODE");
+    expect(parsed.kind).toBe("URL");
+  });
+
+  it("strips symbology identifier prefixes like ]d2 and ]Q3", () => {
+    const parsed = parseBarcodePayload("]d20198898765432106\x1d17251231");
+    expect(parsed.kind).toBe("GS1");
+    expect(parsed.gtin).toBe(GTIN);
+  });
 });
 
 describe("parseBarcodePayload — plain barcodes", () => {
@@ -142,6 +165,18 @@ describe("parseBarcodePayload — plain barcodes", () => {
     const parsed = parseBarcodePayload("036000291452");
     expect(parsed.kind).toBe("GTIN");
     expect(parsed.gtin).toBe("036000291452");
+  });
+
+  it("parses EAN-8", () => {
+    const parsed = parseBarcodePayload("09867598");
+    expect(parsed.kind).toBe("GTIN");
+    expect(parsed.gtin).toBe("09867598");
+  });
+
+  it("parses a pharmaceutical GTIN-14", () => {
+    const parsed = parseBarcodePayload("08961101540166");
+    expect(parsed.kind).toBe("GTIN");
+    expect(parsed.gtin).toBe("08961101540166");
   });
 
   it("parses GTIN-14 including leading-zero indicator", () => {

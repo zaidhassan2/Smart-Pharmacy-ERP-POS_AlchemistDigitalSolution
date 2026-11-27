@@ -319,6 +319,67 @@ describe("scanner confirm", () => {
   });
 });
 
+describe("medicine identifiers (multi-barcode)", () => {
+  it("registers extra identifiers and finds the product by alias", async () => {
+    const admin = await loginAdmin(app);
+    const aliasGtin = "66666666666666";
+    const aliasCode = "INNER-CARTON-88";
+
+    const confirm = await api(app, admin, "POST", "/scanner/confirm", {
+      medicine: {
+        name: "Multi-Pack Medicine",
+        genericFormula: "Multi Ingredient",
+        categoryId,
+        gtin: aliasGtin,
+      },
+      identifiers: [{ kind: "ALIAS", value: aliasCode }],
+      batch: {
+        batchNumber: "MP-1",
+        expiryDate: EXPIRY,
+        quantity: 10,
+        purchasePrice: 10,
+        mrp: 15,
+      },
+    });
+    expect(confirm.statusCode).toBe(201);
+
+    // Lookup by the alias code (non-GTIN payload) must find the same product.
+    const lookup = await api(app, admin, "POST", "/scanner/lookup", {
+      payload: aliasCode,
+      symbology: "CODE_128",
+    });
+    const data = payload<{ match: { type: string; medicine?: { name: string } } }>(lookup);
+    expect(data.match.type).toBe("existing");
+    expect(data.match.medicine?.name).toBe("Multi-Pack Medicine");
+  });
+
+  it("rejects an identifier already bound to another medicine", async () => {
+    const admin = await loginAdmin(app);
+    const shared = "SHARED-ID-1";
+    const first = await api(app, admin, "POST", "/scanner/confirm", {
+      medicine: {
+        name: "Owner Medicine",
+        genericFormula: "Owner",
+        categoryId,
+      },
+      identifiers: [{ kind: "ALIAS", value: shared }],
+      batch: { batchNumber: "OWN-1", expiryDate: EXPIRY, quantity: 1, purchasePrice: 1, mrp: 2 },
+    });
+    expect(first.statusCode).toBe(201);
+
+    const second = await api(app, admin, "POST", "/scanner/confirm", {
+      medicine: {
+        name: "Thief Medicine",
+        genericFormula: "Thief",
+        categoryId,
+      },
+      identifiers: [{ kind: "ALIAS", value: shared }],
+      batch: { batchNumber: "THIEF-1", expiryDate: EXPIRY, quantity: 1, purchasePrice: 1, mrp: 2 },
+    });
+    expect(second.statusCode).toBe(409);
+  });
+});
+
 describe("scanner history", () => {
   it("lists recent scan events", async () => {
     const admin = await loginAdmin(app);
