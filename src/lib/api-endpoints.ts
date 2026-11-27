@@ -83,6 +83,12 @@ export type ApiMedicine = Medicine & {
   isActive?: boolean;
   unitType?: string;
   expiryAlertDays?: number | null;
+  gtin?: string;
+  strength?: string;
+  activeIngredient?: string;
+  registrationNumber?: string;
+  description?: string;
+  packSize?: string;
   batches: ApiBatch[];
 };
 
@@ -394,8 +400,18 @@ export const authApi = {
   async me(): Promise<AuthResponse> {
     return normalizeAuthResponse(await api.get<AuthResponse>("/auth/me"));
   },
-  logout: () => api.post<{ loggedOut: boolean }>("/auth/logout"),
-  refresh: () => api.post<{ refreshed: boolean; csrfToken: string }>("/auth/refresh"),
+  logout: async () => {
+    try {
+      return await api.post<{ loggedOut: boolean }>("/auth/logout");
+    } finally {
+      setCsrfToken(null);
+    }
+  },
+  refresh: async () => {
+    const result = await api.post<{ refreshed: boolean; csrfToken: string }>("/auth/refresh");
+    if (result.csrfToken) setCsrfToken(result.csrfToken);
+    return result;
+  },
   changePassword: (currentPassword: string, newPassword: string) =>
     api.post<{ changed: boolean }>("/auth/change-password", { currentPassword, newPassword }),
   forgotPassword: (email: string) =>
@@ -798,3 +814,123 @@ export const invoiceApi = {
 };
 
 export type MedicineCategoryName = MedicineCategory;
+
+// ---------------------------------------------------------------------------
+// Medicine Scanner
+// ---------------------------------------------------------------------------
+
+export interface ScannerParsedBarcode {
+  kind: "GS1" | "GTIN" | "URL" | "TEXT";
+  raw: string;
+  symbology?: string;
+  gtin?: string;
+  gtinCheckDigitValid?: boolean;
+  batch?: string;
+  serial?: string;
+  productionDate?: { ai: string; iso: string };
+  packagingDate?: { ai: string; iso: string };
+  bestBefore?: { ai: string; iso: string };
+  expiryDate?: { ai: string; iso: string };
+  ai: Record<string, string>;
+  warnings: string[];
+}
+
+export interface ScannerExternalProduct {
+  gtin: string;
+  name?: string;
+  genericName?: string;
+  brand?: string;
+  strength?: string;
+  dosageForm?: string;
+  activeIngredient?: string;
+  manufacturer?: string;
+  packSize?: string;
+  description?: string;
+  imageUrl?: string;
+  registrationNumber?: string;
+}
+
+export interface ScannerLookupResult {
+  scanEventId: string;
+  parsed: ScannerParsedBarcode;
+  match:
+    | {
+        type: "existing";
+        source: "internal";
+        medicine: ApiMedicine;
+      }
+    | {
+        type: "external";
+        source: string;
+        confidence: "external";
+        product: ScannerExternalProduct;
+      }
+    | {
+        type: "none";
+        reason?: string;
+        message?: string;
+      };
+}
+
+export interface ScannerConfirmPayload {
+  scanEventId?: string | undefined;
+  medicineId?: string | undefined;
+  medicine?:
+    | {
+        name: string;
+        genericFormula: string;
+        categoryId: string;
+        brandName?: string | undefined;
+        manufacturer?: string | undefined;
+        barcode?: string | undefined;
+        gtin?: string | undefined;
+        strength?: string | undefined;
+        activeIngredient?: string | undefined;
+        registrationNumber?: string | undefined;
+        description?: string | undefined;
+        dosage?: string | undefined;
+        packSize?: string | undefined;
+        unitType?: string | undefined;
+        minStockThreshold?: number | undefined;
+        defaultPurchasePrice?: number | undefined;
+        defaultMrp?: number | undefined;
+      }
+    | undefined;
+  supplierId?: string | undefined;
+  batch: {
+    batchNumber: string;
+    mfgDate?: string | undefined;
+    expiryDate: string;
+    quantity: number;
+    purchasePrice: number;
+    mrp: number;
+    serialNumber?: string | undefined;
+    location?: string | undefined;
+  };
+  reason?: string | undefined;
+}
+
+export interface ScannerHistoryEvent {
+  id: string;
+  createdAt: string;
+  userName: string;
+  symbology: string | null;
+  rawPayload: string;
+  gtin: string | null;
+  parsedFields: Record<string, unknown> | null;
+  lookupSource: string | null;
+  status: string;
+  error: string | null;
+  matchedMedicine: { id: string; name: string } | null;
+  medicine: { id: string; name: string } | null;
+  confirmedAt: string | null;
+}
+
+export const scannerApi = {
+  lookup: (payload: string, symbology?: string) =>
+    api.post<ScannerLookupResult>("/scanner/lookup", { payload, symbology }),
+  confirm: (body: ScannerConfirmPayload) =>
+    api.post<{ batch: unknown; medicine: unknown }>("/scanner/confirm", body),
+  history: (limit = 50) =>
+    api.get<{ events: ScannerHistoryEvent[] }>(`/scanner/history?limit=${limit}`),
+};

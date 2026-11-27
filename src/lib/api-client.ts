@@ -41,6 +41,10 @@ export function isApiMode(): boolean {
 }
 
 const CSRF_COOKIE = "mf_csrf";
+// The mf_csrf cookie lives on the API domain; when the frontend is hosted on a
+// different origin (e.g. separate Vercel deployments) document.cookie cannot
+// read it, so the synchronizer token is also persisted in localStorage.
+const CSRF_STORAGE_KEY = "mf_csrf_token";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -60,10 +64,28 @@ let csrfToken: string | null = null;
 
 export function setCsrfToken(token: string | null): void {
   csrfToken = token;
+  if (typeof window === "undefined") return;
+  try {
+    if (token) window.localStorage.setItem(CSRF_STORAGE_KEY, token);
+    else window.localStorage.removeItem(CSRF_STORAGE_KEY);
+  } catch {
+    // Storage may be unavailable (private mode); memory token still works.
+  }
 }
 
 export function getCsrfToken(): string | null {
   if (csrfToken) return csrfToken;
+  if (typeof window !== "undefined") {
+    try {
+      const stored = window.localStorage.getItem(CSRF_STORAGE_KEY);
+      if (stored) {
+        csrfToken = stored;
+        return stored;
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
   if (typeof document === "undefined") return null;
   const match = document.cookie
     .split(";")

@@ -49,7 +49,7 @@ import {
   type ApiSettings,
   type SessionUser,
 } from "@/lib/api-endpoints";
-import { ApiError } from "@/lib/api-client";
+import { ApiError, setCsrfToken } from "@/lib/api-client";
 
 // Mock Data
 import {
@@ -94,6 +94,7 @@ import { LoginModal } from "@/components/auth/LoginModal";
 import { ResetPasswordForm } from "@/components/auth/PasswordReset";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { StockAdjustmentsView } from "@/components/erp/views/StockAdjustmentsView";
+import { MedicineScannerView } from "@/components/erp/views/MedicineScannerView";
 import { ExpensesView } from "@/components/erp/views/ExpensesView";
 
 export const Route = createFileRoute("/")({
@@ -239,6 +240,7 @@ function Index() {
   );
 
   const handleSessionExpired = useCallback(() => {
+    setCsrfToken(null);
     setSessionUser(null);
     setAlerts([]);
     setViewMode("public");
@@ -332,6 +334,7 @@ function Index() {
       .catch((error) => {
         if (cancelled) return;
         if (error instanceof ApiError && error.status === 401) {
+          setCsrfToken(null);
           setSessionUser(null);
           if (typeof window !== "undefined" && window.location.hash.startsWith("#app")) {
             setIsLoginModalOpen(true);
@@ -381,6 +384,7 @@ function Index() {
           "dashboard",
           "categories",
           "stock-entry",
+          "medicine-scanner",
           "stock-adjustments",
           "ai-invoice",
           "purchase-orders",
@@ -1113,6 +1117,15 @@ function Index() {
                 );
                 return true;
               }}
+            />
+          )}
+
+          {activeErpView === "medicine-scanner" && (
+            <MedicineScannerView
+              apiMode={apiMode}
+              categories={categories}
+              suppliers={suppliers}
+              onStockAdded={() => void loadErpData(sessionUser)}
             />
           )}
 

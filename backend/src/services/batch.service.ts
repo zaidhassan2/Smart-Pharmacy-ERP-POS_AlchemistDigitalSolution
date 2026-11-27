@@ -12,6 +12,7 @@ export interface CreateBatchInput {
   purchasePrice: string | number;
   mrp: string | number;
   location?: string | null;
+  serialNumber?: string | null;
   status?: BatchStatus;
   sourceBatchId?: string | null;
   userId?: string | null;
@@ -66,6 +67,7 @@ export async function createBatchWithMovement(
       currentQty: input.quantity,
       status: input.status ?? "ACTIVE",
       location: input.location ?? null,
+      serialNumber: input.serialNumber ?? null,
       sourceBatchId: input.sourceBatchId ?? null,
     },
   });
