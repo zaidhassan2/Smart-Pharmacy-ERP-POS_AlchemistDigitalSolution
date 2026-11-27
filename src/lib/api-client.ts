@@ -242,7 +242,17 @@ export const api = {
 };
 
 export function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
+  if (error instanceof ApiError) {
+    const details = error.details;
+    if (Array.isArray(details)) {
+      const first = details[0] as { path?: unknown; message?: unknown } | undefined;
+      const field = Array.isArray(first?.path) ? first.path.join(".") : "";
+      const message = typeof first?.message === "string" ? first.message : "";
+      if (field && message) return `${error.message} (${field}: ${message})`;
+      if (message) return `${error.message} (${message})`;
+    }
+    return error.message;
+  }
   if (error instanceof Error) return error.message;
   return "Unexpected error";
 }
