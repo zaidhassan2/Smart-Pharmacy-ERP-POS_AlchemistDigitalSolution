@@ -49,7 +49,7 @@ import {
   type ApiSettings,
   type SessionUser,
 } from "@/lib/api-endpoints";
-import { ApiError } from "@/lib/api-client";
+import { ApiError, setCsrfToken } from "@/lib/api-client";
 
 // Mock Data
 import {
@@ -239,6 +239,7 @@ function Index() {
   );
 
   const handleSessionExpired = useCallback(() => {
+    setCsrfToken(null);
     setSessionUser(null);
     setAlerts([]);
     setViewMode("public");
@@ -332,6 +333,7 @@ function Index() {
       .catch((error) => {
         if (cancelled) return;
         if (error instanceof ApiError && error.status === 401) {
+          setCsrfToken(null);
           setSessionUser(null);
           if (typeof window !== "undefined" && window.location.hash.startsWith("#app")) {
             setIsLoginModalOpen(true);

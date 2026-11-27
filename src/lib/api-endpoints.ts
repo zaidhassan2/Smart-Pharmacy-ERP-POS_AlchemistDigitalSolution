@@ -394,8 +394,18 @@ export const authApi = {
   async me(): Promise<AuthResponse> {
     return normalizeAuthResponse(await api.get<AuthResponse>("/auth/me"));
   },
-  logout: () => api.post<{ loggedOut: boolean }>("/auth/logout"),
-  refresh: () => api.post<{ refreshed: boolean; csrfToken: string }>("/auth/refresh"),
+  logout: async () => {
+    try {
+      return await api.post<{ loggedOut: boolean }>("/auth/logout");
+    } finally {
+      setCsrfToken(null);
+    }
+  },
+  refresh: async () => {
+    const result = await api.post<{ refreshed: boolean; csrfToken: string }>("/auth/refresh");
+    if (result.csrfToken) setCsrfToken(result.csrfToken);
+    return result;
+  },
   changePassword: (currentPassword: string, newPassword: string) =>
     api.post<{ changed: boolean }>("/auth/change-password", { currentPassword, newPassword }),
   forgotPassword: (email: string) =>
