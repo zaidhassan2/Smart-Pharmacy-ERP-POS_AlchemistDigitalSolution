@@ -13,6 +13,7 @@ export const PERMISSIONS: PermissionDefinition[] = [
   { code: "batches.view", module: "inventory", description: "View medicine batches" },
   { code: "inventory.view", module: "inventory", description: "View stock and movements" },
   { code: "inventory.manage", module: "inventory", description: "Manual stock entry and adjustments" },
+  { code: "inventory.scan", module: "inventory", description: "Medicine barcode scanning and smart stock entry" },
   { code: "suppliers.view", module: "suppliers", description: "View suppliers" },
   { code: "suppliers.manage", module: "suppliers", description: "Manage suppliers" },
   { code: "purchase_orders.view", module: "procurement", description: "View purchase orders" },

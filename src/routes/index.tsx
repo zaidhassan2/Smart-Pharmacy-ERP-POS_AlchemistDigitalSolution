@@ -94,6 +94,7 @@ import { LoginModal } from "@/components/auth/LoginModal";
 import { ResetPasswordForm } from "@/components/auth/PasswordReset";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { StockAdjustmentsView } from "@/components/erp/views/StockAdjustmentsView";
+import { MedicineScannerView } from "@/components/erp/views/MedicineScannerView";
 import { ExpensesView } from "@/components/erp/views/ExpensesView";
 
 export const Route = createFileRoute("/")({
@@ -383,6 +384,7 @@ function Index() {
           "dashboard",
           "categories",
           "stock-entry",
+          "medicine-scanner",
           "stock-adjustments",
           "ai-invoice",
           "purchase-orders",
@@ -1115,6 +1117,15 @@ function Index() {
                 );
                 return true;
               }}
+            />
+          )}
+
+          {activeErpView === "medicine-scanner" && (
+            <MedicineScannerView
+              apiMode={apiMode}
+              categories={categories}
+              suppliers={suppliers}
+              onStockAdded={() => void loadErpData(sessionUser)}
             />
           )}
 

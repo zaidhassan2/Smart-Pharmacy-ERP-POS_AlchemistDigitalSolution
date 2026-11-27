@@ -32,6 +32,7 @@ import { expenseRoutes } from "./modules/expenses/expenses.routes.js";
 import { userRoutes } from "./modules/users/users.routes.js";
 import { settingsRoutes } from "./modules/settings/settings.routes.js";
 import { auditRoutes } from "./modules/audit/audit.routes.js";
+import { scannerRoutes } from "./modules/scanner/scanner.routes.js";
 
 export interface BuildAppOptions {
   logger?: boolean;
@@ -348,6 +349,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await api.register(userRoutes);
       await api.register(settingsRoutes);
       await api.register(auditRoutes);
+      await api.register(scannerRoutes);
     },
     { prefix: "/api/v1" },
   );
