@@ -2,7 +2,8 @@
 
 Production-oriented backend for the MediFlow pharmacy ERP: PostgreSQL + Prisma,
 Fastify, Zod validation, session authentication with CSRF protection, FEFO point
-of sale, procurement, returns, alerts, reporting, audit trail and automated tests.
+of sale, procurement, returns, alerts, reporting, audit trail, AI-assisted
+invoice extraction, a GS1 medicine-scanner module, and automated tests.
 
 The existing React front end remains the UI. It talks to this service through a
 central API client when `VITE_API_BASE_URL` is configured; see
@@ -24,9 +25,18 @@ central API client when `VITE_API_BASE_URL` is configured; see
   permission checks on every route.
 - **Auditability.** Mutating operations write audit entries with redacted
   sensitive fields. Audit records are append-only.
-- **Tests.** 40 Vitest integration tests cover authentication, RBAC, FEFO,
-  purchase orders, invoices, returns and finance reporting against a real
-  PostgreSQL database.
+- **AI invoice extraction.** Optional vision-LLM adapters (OpenAI, Gemini)
+  behind `AI_PROVIDER`/`AI_API_KEY`; invoices always land in a manual review
+  step before stock is posted.
+- **Medicine scanner.** GS1 element-string parser (AI 01/10/11/13/15/17/21,
+  FNC1, Digital Link), internal-then-external product lookup with caching and
+  rate limits, transactional confirm through the stock-movement service, and
+  a `ScanEvent` history/audit trail. Admin-only via `inventory.scan`.
+- **Multi-identifier products.** `MedicineIdentifier` aliases let one product
+  carry several verified codes (inner carton, case label, alternate EAN).
+- **Tests.** 86 Vitest integration tests cover authentication, RBAC, FEFO,
+  purchase orders, invoices, returns, finance reporting, barcode parsing and
+  scanner flows against a real PostgreSQL database.
 
 ## Quick start
 
