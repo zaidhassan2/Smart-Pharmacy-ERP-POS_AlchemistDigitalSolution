@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
@@ -188,6 +188,18 @@ function Index() {
     [apiMode, sessionUser],
   );
 
+  // Views a cashier session may open. Everything else requires the admin role —
+  // enforced here as well as by the backend permission checks.
+  const CASHIER_VIEWS = useMemo(
+    () => new Set(["pos", "sales", "customers", "customer-returns", "inventory", "batches"]),
+    [],
+  );
+  const isViewAllowed = useCallback(
+    (view: string) =>
+      !apiMode || !sessionUser || sessionUser.role !== "cashier" || CASHIER_VIEWS.has(view),
+    [apiMode, sessionUser, CASHIER_VIEWS],
+  );
+
   const loadErpData = useCallback(
     async (user: SessionUser | null) => {
       if (!apiMode) return;
@@ -351,6 +363,15 @@ function Index() {
     };
   }, [apiMode, loadErpData]);
 
+  // Enforce per-view authorization: a cashier session can never render an
+  // admin-only view, even via a deep link or stale hash.
+  useEffect(() => {
+    if (apiMode && sessionUser?.role === "cashier" && !isViewAllowed(activeErpView)) {
+      setActiveErpView("pos");
+      if (typeof window !== "undefined") window.location.hash = "app/pos";
+    }
+  }, [apiMode, sessionUser, activeErpView, isViewAllowed]);
+
   // Handlers
   const handleOpenErp = (targetView = "dashboard") => {
     // In API mode the ERP is never reachable without an authenticated session.
@@ -359,10 +380,15 @@ function Index() {
       setIsLoginModalOpen(true);
       return;
     }
+    // Cashiers can only land on counter views — bounce admin targets to POS.
+    const effectiveView =
+      apiMode && sessionUser?.role === "cashier" && !CASHIER_VIEWS.has(targetView)
+        ? "pos"
+        : targetView;
     setViewMode("erp");
-    setActiveErpView(targetView);
+    setActiveErpView(effectiveView);
     if (typeof window !== "undefined") {
-      window.location.hash = `app/${targetView}`;
+      window.location.hash = `app/${effectiveView}`;
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
@@ -394,6 +420,9 @@ function Index() {
           "expiry",
           "low-stock",
           "reports-sales",
+          "reports-inventory",
+          "reports-pnl",
+          "reports-purchases",
           "expenses",
           "users",
           "settings",
