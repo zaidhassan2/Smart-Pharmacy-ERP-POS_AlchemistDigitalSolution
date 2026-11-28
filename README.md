@@ -164,3 +164,7 @@ identifiers, history).
 ## License
 
 Proprietary — MediFlow ERP.
+
+## Author
+Zaid Hassan
+https://zaidhassan.me
