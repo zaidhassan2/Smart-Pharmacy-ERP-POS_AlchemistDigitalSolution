@@ -3,8 +3,6 @@ import { LandingHero } from "./LandingHero";
 import { LandingAboutUs } from "./LandingAboutUs";
 import { LandingProductOverview } from "./LandingProductOverview";
 import { LandingCoreFeatures } from "./LandingCoreFeatures";
-import { LandingAIShowcase } from "./LandingAIShowcase";
-import { LandingPOSShowcase } from "./LandingPOSShowcase";
 import { LandingHowItWorks } from "./LandingHowItWorks";
 import { LandingSupport } from "./LandingSupport";
 import { LandingCTA } from "./LandingCTA";
@@ -26,7 +24,7 @@ export function LandingPage({ onOpenApp, onOpenLogin }: LandingPageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6FAFD] text-slate-800 antialiased selection:bg-brand-blue selection:text-white">
+    <div className="min-h-screen overflow-x-clip bg-[#F6FAFD] text-slate-800 antialiased selection:bg-brand-blue selection:text-white">
       {/* Floating Header strictly with public links */}
       <LandingHeader onNavigateSection={handleScrollToSection} onOpenLogin={onOpenLogin} />
 
@@ -44,12 +42,6 @@ export function LandingPage({ onOpenApp, onOpenLogin }: LandingPageProps) {
 
         {/* Compact Product Overview */}
         <LandingProductOverview onOpenApp={onOpenApp} />
-
-        {/* AI-Powered Procurement Showcase */}
-        <LandingAIShowcase onOpenApp={onOpenApp} />
-
-        {/* POS Showcase */}
-        <LandingPOSShowcase onOpenApp={onOpenApp} />
 
         {/* How It Works Section */}
         <LandingHowItWorks onOpenApp={onOpenApp} />
