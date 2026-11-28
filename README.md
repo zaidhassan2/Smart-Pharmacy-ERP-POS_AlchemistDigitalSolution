@@ -12,6 +12,14 @@ all behind role-based access control with a complete audit trail.
 > camera scanning with smart inventory pre-fill) is included beyond the core
 > spec — see [Medicine Scanner](#medicine-scanner-extra-feature).
 
+## Demo Credential
+```
+Admin mail: admin@gmail.com
+Password: admin@PASSWORD@123
+
+```
+
+
 ## Feature Overview
 
 | Module | What it does |
