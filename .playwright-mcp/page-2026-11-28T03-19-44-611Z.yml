@@ -1,0 +1,336 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - banner [ref=e3]:
+      - generic [ref=e4]:
+        - button "Medi Flow ERP" [ref=e5]:
+          - generic [ref=e14]:
+            - generic [ref=e15]: Medi
+            - generic [ref=e16]: Flow
+            - generic [ref=e17]: ERP
+        - generic [ref=e18]:
+          - button "Sign In" [ref=e19] [cursor=pointer]
+          - button "Open menu" [ref=e20]
+    - main [ref=e22]:
+      - generic [ref=e25]:
+        - generic [ref=e32]:
+          - generic [ref=e33]:
+            - generic [ref=e42]:
+              - generic [ref=e43]: Medi
+              - generic [ref=e44]: Flow
+              - generic [ref=e45]: ERP
+            - button "Sign In" [ref=e46]
+          - generic [ref=e48]:
+            - heading "Smarter Healthcare Better Living" [level=1] [ref=e49]: SmarterHealthcareBetter Living
+            - generic [ref=e50]:
+              - button "Explore Platform" [ref=e51] [cursor=pointer]
+              - button "Enter ERP System" [ref=e55] [cursor=pointer]
+          - generic [ref=e77]:
+            - paragraph [ref=e78]: Personalized Care
+            - paragraph [ref=e79]: Personalized health journeys driven by DRAP safety
+        - generic [ref=e83]:
+          - generic [ref=e84]:
+            - paragraph [ref=e85]: 100%
+            - paragraph [ref=e86]: FEFO Automation
+            - paragraph [ref=e87]: Earliest expiry first
+          - generic [ref=e88]:
+            - paragraph [ref=e89]: 99.4%
+            - paragraph [ref=e90]: AI Invoice Accuracy
+            - paragraph [ref=e91]: Auto-matched with PO
+          - generic [ref=e92]:
+            - paragraph [ref=e93]: < 3.2s
+            - paragraph [ref=e94]: Per Sale
+            - paragraph [ref=e95]: Thermal 80mm & A4
+          - generic [ref=e96]:
+            - paragraph [ref=e97]: Full Audit
+            - paragraph [ref=e98]: DRAP Compliance
+            - paragraph [ref=e99]: Controlled batch ledger
+      - generic [ref=e102]:
+        - generic [ref=e105]:
+          - generic [ref=e111]:
+            - heading "MediFlow Healthcare" [level=4] [ref=e112]
+            - paragraph [ref=e113]: Pharmacy ERP Systems · Est. 2024
+          - paragraph [ref=e114]: Built specifically to address the stringent regulatory demands of community drugstores, hospital dispensaries, and retail pharmacy chains across Pakistan and emerging healthcare markets.
+          - generic [ref=e115]:
+            - generic [ref=e116]:
+              - paragraph [ref=e117]: 100%
+              - paragraph [ref=e118]: DRAP Regulatory Alignment
+            - generic [ref=e119]:
+              - paragraph [ref=e120]: FEFO
+              - paragraph [ref=e121]: Zero Expired Dispensing
+        - generic [ref=e122]:
+          - generic [ref=e123]:
+            - text: About MediFlow ERP
+            - heading "Designed for Pharmacists, Trusted by Healthcare Providers" [level=2] [ref=e124]
+          - paragraph [ref=e125]: MediFlow bridges the critical gap between traditional point-of-sale cash registers and enterprise hospital ERPs. We provide pharmacists with intelligent tools to automate batch expiry rotation, verify distributor deliveries via OCR, and serve patients accurately and quickly.
+          - generic [ref=e126]:
+            - generic [ref=e131]:
+              - heading "Strict FEFO Batch Rotation" [level=4] [ref=e132]
+              - paragraph [ref=e133]: First-Expiry-First-Out dispensing is enforced automatically at counter checkout.
+            - generic [ref=e138]:
+              - heading "Separate Staff Clearances" [level=4] [ref=e139]
+              - paragraph [ref=e140]: Dedicated portals for Administrator / Chief Pharmacist and Cashier POS Operators.
+            - generic [ref=e145]:
+              - heading "Distributor Reconciliation" [level=4] [ref=e146]
+              - paragraph [ref=e147]: Automated purchase order cross-referencing against incoming supplier delivery notes.
+            - generic [ref=e152]:
+              - heading "Thermal & Standard Invoicing" [level=4] [ref=e153]
+              - paragraph [ref=e154]: Instant generation of 80mm thermal counter slips and formal A4 hospital receipts.
+      - generic [ref=e156]:
+        - generic [ref=e157]:
+          - text: Operational Capabilities
+          - heading "Designed for Compliance, Speed, and Zero Stock Leakage" [level=2] [ref=e158]
+          - paragraph [ref=e159]: Eight essential pillars ensuring clinical pharmacy standards, faster counter transactions, and airtight audit compliance.
+        - generic [ref=e160]:
+          - generic [ref=e161] [cursor=pointer]:
+            - generic [ref=e162]:
+              - heading "1. Smart Medicine Inventory" [level=3] [ref=e174]
+              - paragraph [ref=e175]: Comprehensive pharmaceutical master catalogue with generic active formula indexing, dosage forms, manufacturer details, and dynamic reorder thresholds.
+            - list [ref=e177]:
+              - listitem [ref=e178]:
+                - generic [ref=e182]: 10 distinct dosage categories
+              - listitem [ref=e183]:
+                - generic [ref=e187]: Barcode scanning & search
+              - listitem [ref=e188]:
+                - generic [ref=e192]: Batch-level stock tracking
+          - generic [ref=e193] [cursor=pointer]:
+            - generic [ref=e194]:
+              - heading "2. Batch & Expiry Management" [level=3] [ref=e199]
+              - paragraph [ref=e200]: Granular multi-batch tracking preventing loss from expired stock. Real-time days-to-expiry calculation with automated status transitions.
+            - list [ref=e202]:
+              - listitem [ref=e203]:
+                - generic [ref=e207]: FEFO auto-allocation
+              - listitem [ref=e208]:
+                - generic [ref=e212]: Active, expiring & expired states
+              - listitem [ref=e213]:
+                - generic [ref=e217]: Cold chain fridge location tags
+          - generic [ref=e218] [cursor=pointer]:
+            - generic [ref=e219]:
+              - heading "3. AI Supplier Invoice Processing" [level=3] [ref=e226]
+              - paragraph [ref=e227]: Eliminate manual typing. Upload distributor invoice scans (PDF/JPG) to automatically parse batch codes, trade prices, quantities, and MRPs.
+            - list [ref=e229]:
+              - listitem [ref=e230]:
+                - generic [ref=e234]: Simulated OCR extraction
+              - listitem [ref=e235]:
+                - generic [ref=e239]: Purchase order reconciliation
+              - listitem [ref=e240]:
+                - generic [ref=e244]: One-click stock inward
+          - generic [ref=e245] [cursor=pointer]:
+            - generic [ref=e246]:
+              - heading "4. Purchase Order Management" [level=3] [ref=e253]
+              - paragraph [ref=e254]: Declarative procurement workflow connecting suppliers, itemized requests, partial receipts, and accounts payable balances.
+            - list [ref=e256]:
+              - listitem [ref=e257]:
+                - generic [ref=e261]: Draft, ordered & received states
+              - listitem [ref=e262]:
+                - generic [ref=e266]: Outstanding distributor balances
+              - listitem [ref=e267]:
+                - generic [ref=e271]: Delivery date tracking
+          - generic [ref=e272] [cursor=pointer]:
+            - generic [ref=e273]:
+              - heading "5. FEFO-Based Pharmacy POS" [level=3] [ref=e279]
+              - paragraph [ref=e280]: Fast, specialized two-panel billing terminal designed for busy retail pharmacy counters. Never accidentally sell expired or near-expiry batches.
+            - list [ref=e282]:
+              - listitem [ref=e283]:
+                - generic [ref=e287]: Strict FEFO batch locking
+              - listitem [ref=e288]:
+                - generic [ref=e292]: Thermal 80mm & A4 print
+              - listitem [ref=e293]:
+                - generic [ref=e297]: Walk-in & patient lookup
+          - generic [ref=e298] [cursor=pointer]:
+            - generic [ref=e299]:
+              - heading "6. Customer & Supplier Returns" [level=3] [ref=e304]
+              - paragraph [ref=e305]: Full return lifecycle tracking for customer invoice refunds as well as supplier distributor debit notes with verifiable audit trails.
+            - list [ref=e307]:
+              - listitem [ref=e308]:
+                - generic [ref=e312]: Eligible return qty validation
+              - listitem [ref=e313]:
+                - generic [ref=e317]: Printable debit notes
+              - listitem [ref=e318]:
+                - generic [ref=e322]: Defective & recall handling
+          - generic [ref=e323] [cursor=pointer]:
+            - generic [ref=e324]:
+              - heading "7. Intelligent Stock Alerts" [level=3] [ref=e328]
+              - paragraph [ref=e329]: Proactive triaged notifications categorized into Expired (quarantine), Expiring Soon, and Low Stock with immediate 'Add to PO' triggers.
+            - list [ref=e331]:
+              - listitem [ref=e332]:
+                - generic [ref=e336]: Triaged severity badges
+              - listitem [ref=e337]:
+                - generic [ref=e341]: One-click PO creation
+              - listitem [ref=e342]:
+                - generic [ref=e346]: Custom alert lead times
+          - generic [ref=e347] [cursor=pointer]:
+            - generic [ref=e348]:
+              - heading "8. Financial Reports & Analytics" [level=3] [ref=e352]
+              - paragraph [ref=e353]: Clear financial visibility with gross margin, Net Profit, inventory valuation at cost vs retail, cashier performance, and sales trends.
+            - list [ref=e355]:
+              - listitem [ref=e356]:
+                - generic [ref=e360]: PKR currency breakdown
+              - listitem [ref=e361]:
+                - generic [ref=e365]: Cost of Goods Sold (COGS)
+              - listitem [ref=e366]:
+                - generic [ref=e370]: Exportable reporting
+      - generic [ref=e372]:
+        - generic [ref=e373]:
+          - text: All-In-One Pharmacy Architecture
+          - heading "Engineered Specifically for Modern Pharmacies" [level=2] [ref=e374]
+          - paragraph [ref=e375]: Every module is tailored to clinical operations, stringent regulatory tracking, supplier logistics, and fast customer dispensing.
+        - generic [ref=e376]:
+          - generic [ref=e377]:
+            - generic [ref=e378]:
+              - generic [ref=e379]: Real-time stock
+              - generic [ref=e385]: Catalog & Stock
+              - heading "Medicine Inventory" [level=3] [ref=e386]
+              - paragraph [ref=e387]: Manage 1,000+ pharmaceutical SKUs with generic formulas, manufacturers, barcodes, and automated reorder triggers.
+            - button "Open Module Interface" [ref=e389] [cursor=pointer]
+          - generic [ref=e391]:
+            - generic [ref=e392]:
+              - generic [ref=e393]: PO Lifecycle
+              - generic [ref=e399]: Supply Chain
+              - heading "Smart Procurement" [level=3] [ref=e400]
+              - paragraph [ref=e401]: Track supplier purchase orders from creation to partial receipt with itemized line matching and status timelines.
+            - button "Open Module Interface" [ref=e403] [cursor=pointer]
+          - generic [ref=e405]:
+            - generic [ref=e406]:
+              - generic [ref=e407]: Zero Manual Entry
+              - generic [ref=e415]: Automation
+              - heading "AI Invoice Scanning" [level=3] [ref=e416]
+              - paragraph [ref=e417]: Simulated OCR and intelligent data extraction matching supplier invoices to purchase orders with single-click stock entry.
+            - button "Open Module Interface" [ref=e419] [cursor=pointer]
+          - generic [ref=e421]:
+            - generic [ref=e422]:
+              - generic [ref=e423]: FEFO Enforced
+              - generic [ref=e430]: Billing Terminal
+              - heading "Pharmacy POS Counter" [level=3] [ref=e431]
+              - paragraph [ref=e432]: High-speed counter billing with FEFO batch assignment, barcode scanning, discounts, and instant thermal receipt printing.
+            - button "Open Module Interface" [ref=e434] [cursor=pointer]
+          - generic [ref=e436]:
+            - generic [ref=e437]:
+              - generic [ref=e438]: Audit Compliant
+              - generic [ref=e444]: Compliance
+              - heading "Batch & Expiry Vigilance" [level=3] [ref=e445]
+              - paragraph [ref=e446]: Multi-batch tracking with automatic quarantine of expired stock, 7 to 90-day expiry countdowns, and value-at-risk analysis.
+            - button "Open Module Interface" [ref=e448] [cursor=pointer]
+          - generic [ref=e450]:
+            - generic [ref=e451]:
+              - generic [ref=e452]: PKR Reporting
+              - generic [ref=e458]: Insights
+              - heading "Financial Analytics & P&L" [level=3] [ref=e459]
+              - paragraph [ref=e460]: Granular sales breakdowns, COGS, gross margins, inventory valuation, and cashier-level performance tracking.
+            - button "Open Module Interface" [ref=e462] [cursor=pointer]
+      - generic [ref=e465]:
+        - generic [ref=e466]:
+          - text: Quick Implementation
+          - heading "Four Simple Steps to a Modern Pharmacy" [level=2] [ref=e467]
+          - paragraph [ref=e468]: From initial master data setup to live retail counter dispensing in less than a day.
+        - generic [ref=e469]:
+          - generic [ref=e470]:
+            - generic [ref=e471]:
+              - generic [ref=e472]: "01"
+              - heading "Set Up Your Pharmacy" [level=3] [ref=e479]
+              - paragraph [ref=e480]: Configure pharmacy profile, DRAP drug sale license numbers, tax rates, receipt headers, and cashier role permissions.
+            - button "Open Module" [ref=e482] [cursor=pointer]
+          - generic [ref=e484]:
+            - generic [ref=e485]:
+              - generic [ref=e486]: "02"
+              - heading "Organize Your Inventory" [level=3] [ref=e499]
+              - paragraph [ref=e500]: Set up categories, import medicines with generic formulas, enter batch details with expiry dates, and assign reorder thresholds.
+            - button "Open Module" [ref=e502] [cursor=pointer]
+          - generic [ref=e504]:
+            - generic [ref=e505]:
+              - generic [ref=e506]: "03"
+              - heading "Manage Procurement & Sales" [level=3] [ref=e512]
+              - paragraph [ref=e513]: Scan distributor invoices with AI, match purchase orders, and conduct fast counter sales using FEFO-enforced point of sale.
+            - button "Open Module" [ref=e515] [cursor=pointer]
+          - generic [ref=e517]:
+            - generic [ref=e518]:
+              - generic [ref=e519]: "04"
+              - heading "Monitor Performance & Expiries" [level=3] [ref=e523]
+              - paragraph [ref=e524]: Track daily sales, batch expirations, supplier debit notes, and review profit & loss statements from your centralized executive dashboard.
+            - button "Open Module" [ref=e526] [cursor=pointer]
+      - generic [ref=e529]:
+        - generic [ref=e530]:
+          - text: Pharmacy Support & Inquiries
+          - heading "Dedicated Healthcare Support & Compliance Desk" [level=2] [ref=e531]
+          - paragraph [ref=e532]: Have questions regarding DRAP licensing guidelines, data migration, or terminal setup? Our pharmacy technical team is available 24/7.
+        - generic [ref=e533]:
+          - generic [ref=e534]:
+            - heading "24/7 Pharmacist Hotline" [level=3] [ref=e538]
+            - paragraph [ref=e539]: Urgent operational or counter POS assistance
+            - paragraph [ref=e540]: +92 (042) 3588-4421
+            - paragraph [ref=e541]: Available 24 hours · Toll-Free
+          - generic [ref=e542]:
+            - heading "Technical Desk" [level=3] [ref=e547]
+            - paragraph [ref=e548]: Hardware pairing, thermal printers, scanner config
+            - paragraph [ref=e549]: support@mediflow.pk
+            - paragraph [ref=e550]: "Average response time: < 15 mins"
+          - generic [ref=e551]:
+            - heading "DRAP Compliance Advisory" [level=3] [ref=e557]
+            - paragraph [ref=e558]: Batch documentation & narcotic audit records
+            - paragraph [ref=e559]: compliance@mediflow.pk
+            - paragraph [ref=e560]: DRAP Audit-ready templates
+      - generic [ref=e562]:
+        - generic [ref=e563]: Intelligent Healthcare Operations
+        - heading "Take Control of Your Pharmacy Operations" [level=2] [ref=e568]
+        - paragraph [ref=e569]: Bring inventory, procurement, billing, expiry tracking and reporting together with MediFlow ERP. Experience modern pharmacy management today.
+        - generic [ref=e570]:
+          - button "Get Started" [ref=e571] [cursor=pointer]
+          - button "Launch POS Billing Terminal" [ref=e573] [cursor=pointer]
+        - paragraph [ref=e575]: Enterprise ready · Clinical grade pharmacy management modules
+    - contentinfo [ref=e576]:
+      - generic [ref=e577]:
+        - generic [ref=e578]:
+          - generic [ref=e579]:
+            - generic [ref=e588]:
+              - generic [ref=e589]: Medi
+              - generic [ref=e590]: Flow
+              - generic [ref=e591]: ERP
+            - paragraph [ref=e592]: Smarter Pharmacy Management. Simplified. Manage medicines, multi-batch inventory, supplier procurement, FEFO counter sales, and clinical pharmacy operations from one unified platform.
+            - generic [ref=e593]:
+              - paragraph [ref=e594]:
+                - generic [ref=e598]: Gulberg III, Lahore, Punjab, Pakistan
+              - paragraph [ref=e599]:
+                - generic [ref=e602]: +92 42 3589 1234 (Office Helpline)
+              - paragraph [ref=e603]:
+                - generic [ref=e607]: contact@mediflow.com
+          - generic [ref=e608]:
+            - heading "Core Modules" [level=4] [ref=e609]
+            - list [ref=e610]:
+              - listitem [ref=e611]:
+                - button "Medicine Inventory" [ref=e612]
+              - listitem [ref=e613]:
+                - button "Batch & Expiry" [ref=e614]
+              - listitem [ref=e615]:
+                - button "Point of Sale (POS)" [ref=e616]
+              - listitem [ref=e617]:
+                - button "AI Invoice Scanning" [ref=e618]
+              - listitem [ref=e619]:
+                - button "Purchase Orders" [ref=e620]
+              - listitem [ref=e621]:
+                - button "Supplier Directory" [ref=e622]
+          - generic [ref=e623]:
+            - heading "Operations" [level=4] [ref=e624]
+            - list [ref=e625]:
+              - listitem [ref=e626]:
+                - button "Alerts Center" [ref=e627]
+              - listitem [ref=e628]:
+                - button "Customer Returns" [ref=e629]
+              - listitem [ref=e630]:
+                - button "Supplier Debit Notes" [ref=e631]
+              - listitem [ref=e632]:
+                - button "Financial & Sales Reports" [ref=e633]
+              - listitem [ref=e634]:
+                - button "Role Management (Cashier/Admin)" [ref=e635]
+              - listitem [ref=e636]:
+                - button "Pharmacy Settings" [ref=e637]
+          - generic [ref=e638]:
+            - heading "Compliance" [level=4] [ref=e639]
+            - list [ref=e640]:
+              - listitem [ref=e641]: DRAP Rules Aligned
+              - listitem [ref=e642]: FEFO Expiry Rules
+              - listitem [ref=e643]: Privacy Policy
+              - listitem [ref=e644]: Terms of Service
+              - listitem [ref=e645]: Audit Trail Enabled
+        - generic [ref=e646]:
+          - paragraph [ref=e647]: © 2026 MediFlow ERP. All rights reserved. Professional Pharmacy Management Suite.
+          - paragraph [ref=e648]: "Clinical Pharmacy Management Suite · Currency: PKR (Rs.)"
+  - region "Notifications alt+T"

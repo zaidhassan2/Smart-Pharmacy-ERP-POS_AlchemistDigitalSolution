@@ -4,7 +4,7 @@ export function LandingAboutUs() {
   return (
     <section id="about-us" className="py-20 bg-white border-t border-slate-100">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-12 gap-10 items-center">
+        <div className="grid grid-cols-12 gap-y-10 gap-x-0 items-center lg:gap-10">
           {/* Left Column: Image/Card Composition */}
           <div className="col-span-12 lg:col-span-5">
             <div className="relative rounded-3xl bg-gradient-to-tr from-sky-50 via-cyan-50/50 to-blue-50 p-8 border border-sky-100 shadow-sm">
